@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KREEZZ — تتبع الأوردر</title>
+  <meta name="description" content="تابع حالة أوردرك من KREEZZ برقم الأوردر ورقم الموبايل.">
+  <meta name="robots" content="noindex,follow">
+  <meta name="theme-color" content="#070709">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cairo:wght@500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./info.css">
+</head>
+<body>
+  <header class="info-header">
+    <a class="info-brand" href="index.html" aria-label="KREEZZ — الصفحة الرئيسية">
+      <img src="img/logo-dark.png" alt="KREEZZ" width="1200" height="253">
+    </a>
+    <a class="info-back" href="index.html"><span aria-hidden="true">→</span> العودة للمتجر</a>
+  </header>
+
+  <main class="info-main">
+    <p class="info-eyebrow">ORDER TRACKING</p>
+    <h1 class="info-title is-ar">تتبع أوردرك</h1>
+    <p class="info-lead">اكتب رقم الأوردر (بيبدأ بـ KZ-) ورقم الموبايل اللي طلبت بيه، وهنقولك أوردرك وصل لفين.</p>
+
+    <div class="info-card">
+      <form id="trackForm" class="track-form" novalidate>
+        <div class="track-field">
+          <label for="trackOrderId">رقم الأوردر</label>
+          <input id="trackOrderId" type="text" placeholder="KZ-261220-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" required>
+        </div>
+        <div class="track-field">
+          <label for="trackPhone">رقم الموبايل</label>
+          <input id="trackPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" autocomplete="tel" dir="ltr" required>
+        </div>
+        <button id="trackSubmitBtn" class="track-submit" type="submit">تتبع الأوردر</button>
+      </form>
+
+      <p id="trackMessage" class="track-message" role="status" aria-live="polite" hidden></p>
+
+      <section id="trackResult" class="track-result" hidden aria-live="polite">
+        <div class="track-head">
+          <div>
+            <span class="track-id" id="trackOrderNum"></span>
+            <span class="track-date" id="trackDate"></span>
+          </div>
+          <span class="track-status-pill" id="trackStatusPill"></span>
+        </div>
+
+        <ol class="track-steps" id="trackSteps" aria-label="مراحل الأوردر">
+          <li class="track-step" data-step="0"><i aria-hidden="true"></i><span>جديد</span></li>
+          <li class="track-step" data-step="1"><i aria-hidden="true"></i><span>قيد التجهيز</span></li>
+          <li class="track-step" data-step="2"><i aria-hidden="true"></i><span>خرج للشحن</span></li>
+          <li class="track-step" data-step="3"><i aria-hidden="true"></i><span>تم التسليم</span></li>
+        </ol>
+        <p id="trackCancelled" class="track-cancelled" hidden>الأوردر ده ملغي. لو محتاج تعرف السبب كلّمنا على واتساب.</p>
+
+        <ul class="track-items" id="trackItems"></ul>
+
+        <div class="track-totals">
+          <div><span>المجموع الفرعي</span><span id="trackSubtotal"></span></div>
+          <div id="trackDiscountRow" hidden><span>الخصم <em id="trackPromo"></em></span><span id="trackDiscount"></span></div>
+          <div class="is-total"><span>الإجمالي</span><strong id="trackTotal"></strong></div>
+        </div>
+        <p class="track-meta" id="trackMeta"></p>
+      </section>
+
+      <p class="track-hint">
+        رقم الأوردر ظهرلك بعد تأكيد الأوردر، ومكتوب كمان في رسالة إيصال التحويل على واتساب. مش لاقيه؟
+        <a href="https://wa.me/201276163965" target="_blank" rel="noopener">كلّمنا على واتساب</a> وهنساعدك.
+      </p>
+    </div>
+  </main>
+
+  <footer class="info-footer">
+    <p dir="ltr">© 2026 KREEZZ. All rights reserved.</p>
+    <a href="policies.html">الشحن والاستبدال</a>
+  </footer>
+
+  <script type="module" src="./track.js"></script>
+</body>
+</html>

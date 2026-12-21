@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KREEZZ — لوحة الإدارة</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co;">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <section id="loginScreen" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="./img/logo-light.png" alt="KREEZZ">
+        <div>
+          <h1>ADMIN</h1>
+          <p>لوحة متابعة الأوردرات والتحويلات</p>
+        </div>
+      </div>
+
+      <form id="adminLoginForm" class="login-form" novalidate>
+        <label for="adminEmail">البريد الإلكتروني</label>
+        <input id="adminEmail" type="email" autocomplete="username" placeholder="admin@example.com" dir="ltr" required>
+
+        <label for="adminPass">كلمة المرور</label>
+        <input id="adminPass" type="password" autocomplete="current-password" dir="ltr" required>
+
+        <button id="adminLoginBtn" type="submit" class="btn-primary">دخول للوحة</button>
+        <p id="loginError" class="error-msg" role="alert"></p>
+        <p class="login-hint">الدخول متاح لحساب الأدمن المسجّل على Supabase فقط.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="dashboard" class="dashboard" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="img/logo-light.png" alt="KREEZZ">
+        <div>
+          <strong>DASHBOARD</strong>
+          <span id="liveClock"></span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="exportCsvBtn" type="button" class="btn-ghost">تصدير CSV</button>
+        <button id="refreshBtn" type="button" class="btn-ghost">تحديث</button>
+        <button id="logoutBtn" type="button" class="btn-danger">خروج</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <nav class="view-tabs" aria-label="أقسام اللوحة">
+        <button id="tabOrders" type="button" class="view-tab is-active" data-view="orders" aria-pressed="true">الأوردرات</button>
+        <button id="tabProducts" type="button" class="view-tab" data-view="products" aria-pressed="false">
+          المنتجات <span id="productsCount" class="tab-count"></span>
+        </button>
+      </nav>
+
+      <div id="ordersView" class="view-section">
+        <p id="dbStatus" class="db-status" role="status" hidden></p>
+
+        <section class="stats-grid" aria-label="إحصائيات الأوردرات">
+          <article class="stat-card">
+            <span>إجمالي الأوردرات</span>
+            <strong id="statTotalOrders">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>أوردرات جديدة</span>
+            <strong id="statNewOrders">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>بانتظار التحويل</span>
+            <strong id="statPendingPay">0</strong>
+          </article>
+          <article class="stat-card accent">
+            <span>إجمالي المبيعات</span>
+            <strong id="statRevenue">0 EGP</strong>
+          </article>
+        </section>
+
+        <section class="toolbar">
+          <div class="search-box">
+            <input id="searchInput" type="search" placeholder="ابحث برقم الأوردر، الاسم، أو الموبايل...">
+          </div>
+
+          <div class="filters-row">
+            <select id="statusFilter" aria-label="فلترة حسب حالة الأوردر">
+              <option value="ALL">كل الحالات</option>
+              <option value="جديد">جديد</option>
+              <option value="قيد التجهيز">قيد التجهيز</option>
+              <option value="خرج للشحن">خرج للشحن</option>
+              <option value="تم التسليم">تم التسليم</option>
+              <option value="ملغي">ملغي</option>
+            </select>
+
+            <select id="paymentFilter" aria-label="فلترة حسب حالة الدفع">
+              <option value="ALL">كل حالات الدفع</option>
+              <option value="لم يحوّل">لم يحوّل</option>
+              <option value="تم التحويل">تم التحويل</option>
+              <option value="كاش عند الاستلام">كاش عند الاستلام</option>
+            </select>
+
+            <select id="methodFilter" aria-label="فلترة حسب طريقة الدفع">
+              <option value="ALL">كل طرق الدفع</option>
+              <option value="كاش عند الاستلام">كاش عند الاستلام</option>
+              <option value="InstaPay">InstaPay</option>
+              <option value="محفظة إلكترونية">محفظة إلكترونية</option>
+            </select>
+
+            <button id="clearOrdersBtn" type="button" class="btn-outline-danger">مسح الكل</button>
+          </div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-responsive">
+            <table class="orders-table">
+              <thead>
+                <tr>
+                  <th>الأوردر</th>
+                  <th>العميل</th>
+                  <th>العنوان والشحن</th>
+                  <th>القطع</th>
+                  <th>الدفع</th>
+                  <th>الإجمالي</th>
+                  <th>حالة التحويل</th>
+                  <th>حالة الأوردر</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="ordersTbody"></tbody>
+            </table>
+          </div>
+          <p id="emptyState" class="empty-state" hidden>مفيش أوردرات مطابقة للفلترة الحالية.</p>
+        </section>
+      </div>
+
+      <div id="productsView" class="view-section" hidden>
+        <p id="productsStatus" class="db-status" role="status" hidden></p>
+
+        <section class="products-head">
+          <div>
+            <h2>إدارة المنتجات</h2>
+            <p>عدّل السعر والمخزون والصور أو أخفِ منتج أو ضيف منتج جديد — التغييرات تظهر في المتجر فوراً.</p>
+          </div>
+          <button id="addProductBtn" type="button" class="btn-primary btn-inline">+ منتج جديد</button>
+        </section>
+
+        <section class="table-card">
+          <div class="table-responsive">
+            <table class="products-table">
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>السعر</th>
+                  <th>المخزون</th>
+                  <th>المقاسات</th>
+                  <th>البادج</th>
+                  <th>الترتيب</th>
+                  <th>الحالة</th>
+                  <th>إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="productsTbody"></tbody>
+            </table>
+          </div>
+          <p id="productsEmpty" class="empty-state" hidden>مفيش منتجات — ضيف أول منتج.</p>
+        </section>
+      </div>
+
+      <section class="logs-card">
+        <div class="logs-head">
+          <h2>سجل النشاطات الأخيرة</h2>
+          <button id="clearLogsBtn" type="button" class="btn-ghost">تفريغ السجل</button>
+        </div>
+        <ul id="logsList" class="logs-list"></ul>
+      </section>
+    </main>
+  </div>
+
+  <!-- Product add/edit modal -->
+  <div id="productModalOverlay" class="modal-overlay" hidden></div>
+  <section id="productModal" class="product-modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle" hidden>
+    <div class="modal-head">
+      <h2 id="productModalTitle">منتج جديد</h2>
+      <button type="button" id="closeProductModalBtn" class="btn-ghost" aria-label="إغلاق">✕</button>
+    </div>
+
+    <form id="productForm" class="product-form" novalidate>
+      <input type="hidden" id="productEditingId">
+
+      <div class="form-grid">
+        <label class="field field-wide">
+          اسم المنتج *
+          <input id="productTitle" type="text" maxlength="120" required>
+        </label>
+
+        <label class="field">
+          المعرف (Slug) *
+          <input id="productId" type="text" maxlength="49" dir="ltr" placeholder="beige-graphic-tee" required>
+          <small>حروف إنجليزي صغيرة وأرقام وشرطات — مش بيتغير بعد الحفظ.</small>
+        </label>
+
+        <label class="field">
+          السعر (EGP) *
+          <input id="productPrice" type="number" min="0" step="1" inputmode="decimal" required>
+        </label>
+
+        <label class="field field-wide">
+          رابط الصورة *
+          <span class="img-field">
+            <input id="productImg" type="text" dir="ltr" placeholder="img/tee-beige.jpeg أو https://..." required>
+            <img id="productImgPreview" class="product-preview" alt="" hidden>
+          </span>
+        </label>
+
+        <label class="field">
+          البادج (اختياري)
+          <input id="productBadge" type="text" maxlength="24" placeholder="NEW / LIMITED">
+        </label>
+
+        <label class="field">
+          لون البادج
+          <select id="productBadgeStyle">
+            <option value="">أحمر (افتراضي)</option>
+            <option value="green">أخضر</option>
+          </select>
+        </label>
+
+        <label class="field field-wide">
+          الوصف القصير
+          <input id="productNote" type="text" maxlength="200" placeholder="Heavyweight cotton · Oversized boxy fit">
+        </label>
+
+        <label class="field">
+          المخزون الكلي *
+          <input id="productStockTotal" type="number" min="0" step="1" inputmode="numeric" required>
+        </label>
+
+        <label class="field">
+          المخزون المتبقي *
+          <input id="productStock" type="number" min="0" step="1" inputmode="numeric" required>
+        </label>
+
+        <label class="field">
+          المقاسات (بينهم فاصلة) *
+          <input id="productSizes" type="text" dir="ltr" placeholder="M, L, XL" required>
+        </label>
+
+        <label class="field">
+          ترتيب العرض
+          <input id="productSortOrder" type="number" step="1" inputmode="numeric" value="0">
+        </label>
+
+        <label class="field field-check">
+          <input id="productActive" type="checkbox" checked>
+          <span>متاح للعرض في المتجر</span>
+        </label>
+      </div>
+
+      <p id="productFormError" class="error-msg" role="alert"></p>
+
+      <div class="modal-actions">
+        <button type="submit" id="saveProductBtn" class="btn-primary">حفظ المنتج</button>
+        <button type="button" id="cancelProductBtn" class="btn-ghost">إلغاء</button>
+      </div>
+    </form>
+  </section>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

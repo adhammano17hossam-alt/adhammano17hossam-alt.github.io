@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+
+# صفحة تتبع الأوردرات أداة للعميل — مش محتاجة تتفهرس
+Disallow: /track.html

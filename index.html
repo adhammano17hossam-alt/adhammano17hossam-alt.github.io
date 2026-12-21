@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KREEZZ — Heavyweight Streetwear | Drop 01 Live</title>
+  <meta name="description" content="KREEZZ — heavyweight streetwear from Egypt. Limited Drop 01: boxy tees and hoodies built to last. Pay shipping via e-wallet, the rest cash on delivery, shipping all over Egypt.">
+  <meta name="theme-color" content="#070709">
+  <meta name="robots" content="index,follow">
+  <!-- Open Graph / WhatsApp / Facebook preview (بعد النشر يفضل تغيير الروابط النسبية لدومين كامل) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KREEZZ">
+  <meta property="og:title" content="KREEZZ — Heavyweight Streetwear | Drop 01 Live">
+  <meta property="og:description" content="Limited Drop 01: boxy tees and hoodies built to last. Pay shipping via e-wallet, the rest cash on delivery, shipping all over Egypt.">
+  <meta property="og:image" content="img/og-cover.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="KREEZZ — Heavyweight Streetwear, Drop 01">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ar_EG">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="KREEZZ — Heavyweight Streetwear | Drop 01 Live">
+  <meta name="twitter:description" content="Limited Drop 01: boxy tees and hoodies built to last. Pay shipping via e-wallet, the rest cash on delivery, shipping all over Egypt.">
+  <meta name="twitter:image" content="img/og-cover.jpg">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <link rel="preload" as="image" href="img/logo-dark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cairo:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var theme = JSON.parse(localStorage.getItem("kreezz_theme_v1"));
+        if (theme === "light") document.documentElement.dataset.theme = "light";
+        var seen = sessionStorage.getItem("kreezz_intro_seen") === "1";
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!seen && !reduce) document.documentElement.classList.add("has-intro");
+        document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(function (m) {
+          m.setAttribute("content", new URL(m.getAttribute("content"), location.href).href);
+        });
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Brand Intro (once per session) -->
+  <div id="brandIntro" class="brand-intro" aria-hidden="true">
+    <div class="brand-intro-inner">
+      <img src="img/logo-dark.png" alt="" class="brand-intro-logo" width="1200" height="253">
+      <span class="brand-intro-bar"></span>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <a href="#" class="brand" aria-label="KREEZZ — Home">
+      <img src="img/logo-dark.png" alt="" class="brand-logo logo-for-dark" width="1200" height="253">
+      <img src="img/logo-light.png" alt="" class="brand-logo logo-for-light" width="1200" height="253">
+    </a>
+
+    <nav class="nav-links">
+      <a href="#drop">Drop</a>
+      <a href="#lookbook">Lookbook</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button id="themeToggleBtn" class="theme-btn" type="button" aria-label="Toggle theme">
+        Light
+      </button>
+      <button id="openCartBtn" class="cart-btn" type="button">
+        Cart (<span id="cartCount">0</span>)
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <main class="hero">
+    <div class="glow glow-cherry"></div>
+    <div class="glow glow-green"></div>
+    <span class="hero-watermark" aria-hidden="true">KREEZZ</span>
+
+    <div class="hero-meta" aria-hidden="true">
+      <span>EST. 2026 — CAIRO, EG</span>
+      <span>SS / DROP 01</span>
+    </div>
+
+    <div class="hero-content">
+      <span class="tag reveal d1">● NEW DROP 2026</span>
+      <h1 class="hero-logo reveal d2">
+        <img src="img/logo-dark.png" alt="KREEZZ" class="logo-for-dark" width="1200" height="253">
+        <img src="img/logo-light.png" alt="KREEZZ" class="logo-for-light" width="1200" height="253">
+      </h1>
+      <p class="reveal d3">Clean cuts, heavy fabric, zero noise.</p>
+      <div class="reveal d4">
+        <a href="#drop" class="btn">
+          <span>Shop Collection</span>
+        </a>
+      </div>
+    </div>
+
+    <a href="#drop" class="scroll-cue" aria-label="Scroll to the drop">
+      <span>Scroll</span>
+      <i aria-hidden="true"></i>
+    </a>
+  </main>
+
+  <!-- Marquee -->
+  <div class="marquee">
+    <div class="marquee-track">
+      <span>KREEZZ</span>
+      <span>•</span>
+      <span>LIMITED DROP</span>
+      <span>•</span>
+      <span>HEAVYWEIGHT STREETWEAR</span>
+      <span>•</span>
+      <span>KREEZZ</span>
+      <span>•</span>
+      <span>LIMITED DROP</span>
+      <span>•</span>
+      <span>HEAVYWEIGHT STREETWEAR</span>
+      <span>•</span>
+    </div>
+  </div>
+
+  <!-- Trust Bar -->
+  <section class="trust-bar" aria-label="Why shop with KREEZZ">
+    <ul class="trust-list">
+      <li class="trust-item">
+        <span class="trust-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>
+        </span>
+        <span class="trust-copy"><strong>Shipping via E-Wallet</strong><small>الشحن على المحفظة الإلكترونية</small></span>
+      </li>
+      <li class="trust-item">
+        <span class="trust-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+        </span>
+        <span class="trust-copy"><strong>Shipping All Egypt</strong><small>شحن لكل المحافظات</small></span>
+      </li>
+      <li class="trust-item">
+        <span class="trust-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-2.9 8.2-7 10-4.1-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+        <span class="trust-copy"><strong>Heavyweight Quality</strong><small>خامات تقيلة ومضمونة</small></span>
+      </li>
+      <li class="trust-item">
+        <span class="trust-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.8-8 10-4.6-1.2-8-5-8-10V6z"/><path d="M8 12h8M12 8v8"/></svg>
+        </span>
+        <span class="trust-copy"><strong>Cash on Delivery</strong><small>باقي الأوردر كاش عند الاستلام</small></span>
+      </li>
+    </ul>
+  </section>
+
+  <!-- Drop Countdown -->
+  <section class="drop-timer" aria-label="Drop 01 countdown">
+    <div class="drop-timer-card" data-reveal>
+      <div class="drop-timer-copy">
+        <span class="tag"><i class="live-dot" aria-hidden="true"></i>DROP 01 — LIVE NOW</span>
+        <h2>Drop closes in</h2>
+        <p>Limited run only. When the timer hits zero, Drop 01 is gone for good.</p>
+      </div>
+      <div id="dropCountdown" class="countdown" role="timer" aria-label="Time left until Drop 01 closes">
+        <div class="countdown-cell"><strong data-cd="days">02</strong><span>Days</span></div>
+        <div class="countdown-cell"><strong data-cd="hours">23</strong><span>Hours</span></div>
+        <div class="countdown-cell"><strong data-cd="minutes">59</strong><span>Mins</span></div>
+        <div class="countdown-cell"><strong data-cd="seconds">59</strong><span>Secs</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Drop Section -->
+  <section id="drop" class="drop-section">
+    <div class="section-header" data-reveal>
+      <span class="tag">DROP 01</span>
+      <h2>Latest Pieces</h2>
+      <p>Limited quantities. Heavyweight cotton, built to last.</p>
+      <button id="openSizeGuideBtn" class="size-guide-link" type="button">
+        Size Guide / جدول المقاسات
+      </button>
+    </div>
+
+    <div class="products-grid">
+      <article class="product-card" data-reveal>
+        <div class="product-img">
+          <span class="badge">NEW</span>
+          <span class="product-index" aria-hidden="true">01</span>
+          <img src="img/tee-beige.jpeg" alt="KREEZZ Beige Graphic Boxy Tee" loading="lazy">
+          <button class="quick-add" type="button" data-id="beige-graphic-tee" aria-label="Quick add Beige Graphic Boxy Tee to cart">
+            <span class="quick-add-label">Quick Add</span>
+            <i aria-hidden="true">+</i>
+          </button>
+        </div>
+        <div class="product-info">
+          <h3>Beige Graphic Boxy Tee</h3>
+          <p class="price">550 <span>EGP</span></p>
+          <p class="product-note">Heavyweight cotton · Oversized boxy fit</p>
+          <div class="stock">
+            <div class="stock-head"><span>Only 8 left</span><span>of 20</span></div>
+            <div class="stock-bar"><i style="--fill: 40%"></i></div>
+          </div>
+          <div class="product-actions">
+            <select class="size-select" aria-label="Select size">
+              <option value="M">M</option>
+              <option value="L" selected>L</option>
+              <option value="XL">XL</option>
+            </select>
+            <button class="card-btn add-to-cart-btn" type="button" data-id="beige-graphic-tee">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="product-card" data-reveal style="--reveal-delay: 90ms">
+        <div class="product-img">
+          <span class="product-index" aria-hidden="true">02</span>
+          <img src="img/tee-cream.jpeg" alt="KREEZZ Cream Baroque Boxy Tee" loading="lazy">
+          <button class="quick-add" type="button" data-id="cream-baroque-tee" aria-label="Quick add Cream Baroque Boxy Tee to cart">
+            <span class="quick-add-label">Quick Add</span>
+            <i aria-hidden="true">+</i>
+          </button>
+        </div>
+        <div class="product-info">
+          <h3>Cream Baroque Boxy Tee</h3>
+          <p class="price">550 <span>EGP</span></p>
+          <p class="product-note">Heavyweight cotton · Oversized boxy fit</p>
+          <div class="stock">
+            <div class="stock-head"><span>Only 6 left</span><span>of 20</span></div>
+            <div class="stock-bar"><i style="--fill: 30%"></i></div>
+          </div>
+          <div class="product-actions">
+            <select class="size-select" aria-label="Select size">
+              <option value="M">M</option>
+              <option value="L" selected>L</option>
+              <option value="XL">XL</option>
+            </select>
+            <button class="card-btn add-to-cart-btn" type="button" data-id="cream-baroque-tee">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <article class="product-card" data-reveal style="--reveal-delay: 180ms">
+        <div class="product-img">
+          <span class="badge green">LIMITED</span>
+          <span class="product-index" aria-hidden="true">03</span>
+          <img src="img/hoodie-black-calligraphy.jpeg" alt="KREEZZ Black Calligraphy Hoodie" loading="lazy">
+          <button class="quick-add" type="button" data-id="black-calligraphy-hoodie" aria-label="Quick add Black Calligraphy Hoodie to cart">
+            <span class="quick-add-label">Quick Add</span>
+            <i aria-hidden="true">+</i>
+          </button>
+        </div>
+        <div class="product-info">
+          <h3>Black Calligraphy Hoodie</h3>
+          <p class="price">950 <span>EGP</span></p>
+          <p class="product-note">Heavyweight fleece · Relaxed fit</p>
+          <div class="stock">
+            <div class="stock-head"><span>Only 4 left</span><span>of 20</span></div>
+            <div class="stock-bar"><i style="--fill: 20%"></i></div>
+          </div>
+          <div class="product-actions">
+            <select class="size-select" aria-label="Select size">
+              <option value="M">M</option>
+              <option value="L" selected>L</option>
+              <option value="XL">XL</option>
+            </select>
+            <button class="card-btn add-to-cart-btn" type="button" data-id="black-calligraphy-hoodie">
+              Add to Cart
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Lookbook Section -->
+  <section id="lookbook" class="lookbook-section">
+    <div class="lookbook-head" data-reveal>
+      <span class="tag">LOOKBOOK — DROP 01</span>
+      <h2>Worn Loud.<br>Kept Clean.</h2>
+      <p>Three ways to wear the drop. Heavyweight fits, muted tones, one loud detail at a time.</p>
+    </div>
+
+    <div class="lookbook-list">
+      <article class="look-card" data-reveal>
+        <figure class="look-media">
+          <img src="img/tee-beige.jpeg" alt="Look 01 — Beige Graphic Boxy Tee styled oversized" loading="lazy">
+          <span class="look-num" aria-hidden="true">01</span>
+        </figure>
+        <div class="look-copy">
+          <span class="tag">LOOK 01</span>
+          <h3>Loud Print.<br>Quiet Base.</h3>
+          <p>The Beige Graphic Tee with a full-front statement print. Slipped into wide denim and chunky kicks — nothing else needed.</p>
+          <a class="look-link" href="#drop">Shop this look <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+
+      <article class="look-card" data-reveal>
+        <figure class="look-media">
+          <img src="img/hoodie-black-calligraphy.jpeg" alt="Look 02 — Black Calligraphy Hoodie styled all black" loading="lazy">
+          <span class="look-num" aria-hidden="true">02</span>
+        </figure>
+        <div class="look-copy">
+          <span class="tag">LOOK 02</span>
+          <h3>All Black.<br>All Business.</h3>
+          <p>The Calligraphy Hoodie in heavyweight fleece. Clean silhouette, loud brushwork, zero effort — built for late nights in the city.</p>
+          <a class="look-link" href="#drop">Shop this look <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+
+      <article class="look-card" data-reveal>
+        <figure class="look-media">
+          <img src="img/tee-cream.jpeg" alt="Look 03 — Cream Baroque Boxy Tee styled tonal" loading="lazy">
+          <span class="look-num" aria-hidden="true">03</span>
+        </figure>
+        <div class="look-copy">
+          <span class="tag">LOOK 03</span>
+          <h3>Cream on<br>Cream.</h3>
+          <p>Tonal layering with the Cream Baroque Tee. Soft palette, sharp side detail — made for golden hour and slow days.</p>
+          <a class="look-link" href="#drop">Shop this look <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- How to Order -->
+  <section id="how" class="how-section">
+    <div class="how-head" data-reveal>
+      <span class="tag">HOW TO ORDER</span>
+      <h2>Three Steps.<br>Done.</h2>
+      <p>No account, no checkout maze. Pick your piece, confirm your order, and pay the shipping via e-wallet — the rest is cash on delivery.</p>
+    </div>
+
+    <div class="steps-grid">
+      <article class="step-card" data-reveal>
+        <span class="step-num" aria-hidden="true">01</span>
+        <h3>Pick your piece</h3>
+        <p>Choose your size, add it to the cart, and enter your name, phone and address.</p>
+      </article>
+      <article class="step-card" data-reveal style="--reveal-delay: 90ms">
+        <span class="step-num" aria-hidden="true">02</span>
+        <h3>Pay the shipping</h3>
+        <p>Confirm your order and transfer the shipping cost to our e-wallet — then send the transfer receipt to us on WhatsApp. InstaPay is coming soon.</p>
+      </article>
+      <article class="step-card" data-reveal style="--reveal-delay: 180ms">
+        <span class="step-num" aria-hidden="true">03</span>
+        <h3>Receive &amp; pay</h3>
+        <p>We confirm the transfer and ship the order to your door. Pay the product total in cash when it arrives.</p>
+      </article>
+    </div>
+
+    <div class="how-cta" data-reveal>
+      <a href="#drop" class="btn"><span>Start Shopping</span></a>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="faq-section">
+    <div class="faq-inner">
+      <div class="faq-head" data-reveal>
+        <span class="tag">FAQ</span>
+        <h2>Need to Know</h2>
+        <p dir="rtl" lang="ar">كل اللي محتاج تعرفه قبل ما تطلب — ولو سؤالك مش هنا، كلّمنا على واتساب.</p>
+      </div>
+
+      <div class="faq-list" data-reveal>
+        <details class="faq-item" dir="rtl" open>
+          <summary>
+            <span>إيه المقاسات المتاحة؟</span>
+            <span class="faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>المقاسات المتاحة M / L / XL على مقاس Oversized Boxy Fit. تقدر تشوف جدول المقاسات بالتفصيل من زرار <bdi>Size Guide</bdi> اللي فوق قسم المنتجات.</p>
+          </div>
+        </details>
+
+        <details class="faq-item" dir="rtl">
+          <summary>
+            <span>الشحن بياخد قد إيه؟</span>
+            <span class="faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>القاهرة والجيزة من 1 لـ 3 أيام عمل، وباقي المحافظات من 2 لـ 5 أيام عمل. تكلفة الشحن بتتحدد حسب منطقتك — هنقولك على المبلغ على واتساب عشان تحوّله على المحفظة الإلكترونية قبل الشحن.</p>
+          </div>
+        </details>
+
+        <details class="faq-item" dir="rtl">
+          <summary>
+            <span>أدفع إزاي؟</span>
+            <span class="faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p><strong>الشحن</strong> بيتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، و<strong>ثمن المنتجات</strong> بتدفعه كاش عند الاستلام. إنستاباي قريب جداً.</p>
+          </div>
+        </details>
+
+        <details class="faq-item" dir="rtl">
+          <summary>
+            <span>ينفع أستبدل أو أرجّع؟</span>
+            <span class="faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>أيوه، الاستبدال متاح خلال 14 يوم بشرط إن القطعة متلبستش والـ تاج لسه موجود. كلّمنا على واتساب وهنساعدك في الإجراء. <a href="policies.html">اقرأ السياسة كاملة</a></p>
+          </div>
+        </details>
+
+        <details class="faq-item" dir="rtl">
+          <summary>
+            <span>أتواصل معاكم إزاي؟</span>
+            <span class="faq-icon" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>على واتساب على الرقم <a id="faqWaLink" href="https://wa.me/201276163965" target="_blank" rel="noopener">01276163965</a> — بنرد عليك طول اليوم.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="about-section">
+    <div class="about-box" data-reveal>
+      <span class="tag">ABOUT KREEZZ</span>
+      <h2>Made to stand out without screaming.</h2>
+      <p>
+        Born in Egypt, KREEZZ blends heavyweight streetwear essentials with sharp minimal design.
+        Every drop is produced in limited numbers to keep it real.
+      </p>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact" class="footer">
+    <div class="footer-top" data-reveal>
+      <div class="footer-brand-col">
+        <div class="footer-brand" aria-label="KREEZZ">
+          <img src="img/logo-dark.png" alt="" class="footer-logo logo-for-dark" width="1200" height="253">
+          <img src="img/logo-light.png" alt="" class="footer-logo logo-for-light" width="1200" height="253">
+        </div>
+        <p class="footer-tagline">Heavyweight streetwear, born in Egypt. Limited drops, zero noise.</p>
+        <a id="footerWaLink" class="footer-wa" href="https://wa.me/201276163965" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.6L3 21l1.5-4.4A9 9 0 1 1 21 12z"/><path d="M8.5 11.5c.8 2.4 2.1 3.7 4.5 4.5"/></svg>
+          <span>WhatsApp — 012 7616 3965</span>
+        </a>
+      </div>
+
+      <nav class="footer-col" aria-label="Shop">
+        <h4>Shop</h4>
+        <a href="#drop">Drop 01</a>
+        <a href="#lookbook">Lookbook</a>
+        <a href="#how">How to Order</a>
+        <a href="track.html">Track Order</a>
+        <a href="#faq">FAQ</a>
+        <a href="policies.html">Shipping &amp; Returns</a>
+        <a href="#about">About</a>
+      </nav>
+
+      <nav class="footer-col" aria-label="Follow">
+        <h4>Follow</h4>
+        <a href="https://instagram.com" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://tiktok.com" target="_blank" rel="noopener">TikTok</a>
+        <a href="https://wa.me/201276163965" target="_blank" rel="noopener">WhatsApp</a>
+      </nav>
+
+      <div class="footer-col footer-col-info">
+        <h4>Orders</h4>
+        <p>Shipping via E-Wallet</p>
+        <p>Cash on Delivery — Product Total</p>
+        <p>InstaPay coming soon</p>
+      </div>
+    </div>
+
+    <div class="footer-mark" aria-hidden="true">KREEZZ</div>
+
+    <div class="footer-bottom">
+      <p class="copyright">© 2026 KREEZZ. All rights reserved.</p>
+      <p class="footer-made">Made in Egypt <span aria-hidden="true">·</span> <span lang="ar" dir="rtl">صُنع في مصر</span></p>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div id="cartOverlay" class="cart-overlay"></div>
+  <aside id="cartDrawer" class="cart-drawer" aria-label="Shopping Cart">
+    <div class="cart-header">
+      <h3>Your Cart</h3>
+      <button id="closeCartBtn" class="close-btn" type="button" aria-label="Close cart">✕</button>
+    </div>
+
+    <div class="cart-scroll">
+      <div id="cartItems" class="cart-items"></div>
+
+      <div class="cart-form">
+        <input id="customerName" type="text" placeholder="الاسم">
+        <input id="customerPhone" type="tel" placeholder="رقم الموبايل">
+        <input id="customerAddress" type="text" placeholder="المنطقة / العنوان">
+        <div class="cart-pay-note" dir="rtl">
+          <p><strong>الدفع:</strong> تكلفة الشحن بتتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، وثمن المنتجات كاش عند الاستلام.</p>
+          <p class="cart-pay-soon">إنستاباي قريباً</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cart-footer">
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="cartSubtotal">0 EGP</span>
+        </div>
+        <div class="summary-row">
+          <span>Shipping</span>
+          <span>E-Wallet</span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <strong id="cartTotal">0 EGP</strong>
+        </div>
+      </div>
+
+      <button id="placeOrderBtn" class="btn place-order-btn" type="button">
+        تأكيد الأوردر
+      </button>
+      <p class="cart-save-note" dir="rtl">الأوردر بيتسجل تلقائياً في لوحة الإدارة — وبعدها هيظهرلك رقم المحفظة لتحويل الشحن وإرسال الإيصال على واتساب.</p>
+    </div>
+  </aside>
+
+  <!-- Size Guide Modal -->
+  <div id="sizeModalOverlay" class="size-overlay"></div>
+  <div id="sizeModal" class="size-modal" aria-label="Size Guide">
+    <div class="size-modal-header">
+      <h3>Size Guide (cm)</h3>
+      <button id="closeSizeGuideBtn" class="close-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <table class="size-table">
+      <thead>
+        <tr>
+          <th>Size</th>
+          <th>Chest (العرض)</th>
+          <th>Length (الطول)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>M</td><td>56</td><td>70</td></tr>
+        <tr><td>L</td><td>59</td><td>73</td></tr>
+        <tr><td>XL</td><td>62</td><td>76</td></tr>
+      </tbody>
+    </table>
+    <p class="size-note">المقاسات Oversized Boxy Fit — لو محتار اختار مقاسك العادي.</p>
+  </div>
+
+  <!-- Payment / Shipping Transfer Modal -->
+  <div id="payOverlay" class="pay-overlay"></div>
+  <div id="payModal" class="pay-modal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+    <div class="pay-modal-header">
+      <h3 id="payModalTitle" dir="rtl">تم تسجيل الأوردر ✅</h3>
+      <button id="closePayBtn" class="close-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="pay-body" dir="rtl">
+      <p class="pay-order-line">رقم الأوردر: <strong id="payOrderId" dir="ltr"></strong></p>
+
+      <div class="pay-box">
+        <p class="pay-box-title">حوّل تكلفة الشحن على المحفظة الإلكترونية</p>
+        <div class="pay-wallet-row">
+          <span class="pay-wallet-label">المحفظة الإلكترونية</span>
+          <strong id="payWalletNumber" class="pay-wallet-number" dir="ltr"></strong>
+          <button id="copyWalletBtn" type="button" class="pay-copy-btn">نسخ</button>
+        </div>
+        <p id="payShipAmount" class="pay-hint"></p>
+      </div>
+
+      <div class="pay-summary">
+        <div>
+          <span>ثمن المنتجات — كاش عند الاستلام</span>
+          <strong id="payCashTotal">0 EGP</strong>
+        </div>
+        <div>
+          <span>الشحن</span>
+          <strong>على المحفظة الإلكترونية</strong>
+        </div>
+      </div>
+
+      <p class="pay-note">إنستاباي قريباً 🚀</p>
+
+      <button id="sendReceiptBtn" type="button" class="btn whatsapp-btn">
+        أرسل إيصال التحويل على واتساب
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile sticky bar -->
+  <div class="mobile-bar" id="mobileBar">
+    <a href="#drop" class="mobile-bar-shop">Shop Drop</a>
+    <button id="mobileCartBtn" class="mobile-bar-cart" type="button">
+      <span>Cart (<span id="mobileCartCount">0</span>)</span>
+      <strong id="mobileCartTotal">0 EGP</strong>
+    </button>
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
