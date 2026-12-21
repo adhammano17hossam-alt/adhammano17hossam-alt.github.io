@@ -1924,6 +1924,21 @@ html[dir="rtl"] .cart-drawer {
   font-weight: 800;
 }
 
+.place-order-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.turnstile-box {
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+}
+
+.turnstile-box[hidden] {
+  display: none;
+}
+
 .cart-footer {
   display: flex;
   flex-direction: column;

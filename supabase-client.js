@@ -263,11 +263,52 @@ export async function dbFetchOrders() {
   return (data || []).map(rowToOrder);
 }
 
-// حفظ أوردر جديد (مسموح للزائر anon حسب RLS)
+// حفظ أوردر جديد (للأدمن من لوحة الإدارة / رفع الأوردرات المعلّقة المحلية)
 export async function dbCreateOrder(order) {
   const { error } = await supabase.from("orders").insert(orderToRow(order));
   if (error) throw error;
   return order;
+}
+
+// إنشاء أوردر من المتجر عن طريق Edge Function (Turnstile + تحقق على السيرفر)
+export class OrderApiError extends Error {
+  constructor(code, status = 0) {
+    super(code);
+    this.name = "OrderApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+export async function dbSubmitOrder(order, turnstileToken) {
+  let res;
+  try {
+    const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout
+      ? AbortSignal.timeout(20000)
+      : undefined;
+    res = await fetch(`${SUPABASE_URL}/functions/v1/create-order`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ order, turnstileToken: turnstileToken || "" }),
+      signal,
+    });
+  } catch {
+    throw new OrderApiError("NETWORK_ERROR", 0);
+  }
+
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {}
+
+  if (res.ok && data?.ok) return data.order || order;
+
+  const code = typeof data?.error === "string" && data.error ? data.error : `HTTP_${res.status}`;
+  throw new OrderApiError(code, res.status);
 }
 
 // تعديل حقول أوردر (للأدمن فقط) — يرجع true لو اتعدّل فعلاً

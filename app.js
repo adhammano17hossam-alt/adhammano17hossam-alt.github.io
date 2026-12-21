@@ -5,6 +5,10 @@
   // تكلفة الشحن: لسه بتتحدد حسب المنطقة — سيبه null لحد ما تحددها، أو حط رقم ثابت.
   const SHIPPING_FEE = null;
 
+  // Cloudflare Turnstile (تحقق "أنا مش روبوت") — حط هنا الـ Site Key من Cloudflare Dashboard.
+  // لو فاضي، التحقق مش هيتعرض (لازم الإعداد ده في الإنتاج).
+  const TURNSTILE_SITE_KEY = "0x4AAAAAAG6zxQwvpVccSu2k";
+
   // المنتجات: المصدر الأساسي جدول products في Supabase (بيتقري تحت).
   // كروت المنتجات المكتوبة في index.html هي النسخة الاحتياطية لو الجدول لسه مش متعمل أو النت قطع.
   const productsGrid = document.querySelector(".products-grid");
@@ -472,6 +476,114 @@
     }
   });
 
+  /* ------------------------- Cloudflare Turnstile ------------------------- */
+
+  let turnstileWidgetId = null;
+  let turnstileToken = "";
+  const turnstileWaiters = [];
+  let turnstileScriptPromise = null;
+  let orderSubmitting = false;
+  let lastSyncAttempt = 0;
+
+  function isTurnstileEnabled() {
+    return Boolean(TURNSTILE_SITE_KEY);
+  }
+
+  function loadTurnstileScript() {
+    if (window.turnstile) return Promise.resolve(true);
+    if (turnstileScriptPromise) return turnstileScriptPromise;
+    turnstileScriptPromise = new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        turnstileScriptPromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+    return turnstileScriptPromise;
+  }
+
+  function resolveTurnstileWaiters(token) {
+    while (turnstileWaiters.length) {
+      const fn = turnstileWaiters.shift();
+      try {
+        fn(token || "");
+      } catch {}
+    }
+  }
+
+  async function initTurnstile() {
+    if (!isTurnstileEnabled()) return;
+    const box = document.getElementById("turnstileBox");
+    if (!box) return;
+    const loaded = await loadTurnstileScript();
+    if (!loaded || !window.turnstile || turnstileWidgetId !== null) return;
+    box.hidden = false;
+    try {
+      turnstileWidgetId = window.turnstile.render(box, {
+        sitekey: TURNSTILE_SITE_KEY,
+        action: "create-order",
+        language: "ar",
+        theme: document.documentElement.dataset.theme === "light" ? "light" : "dark",
+        callback: (token) => {
+          turnstileToken = token || "";
+          resolveTurnstileWaiters(turnstileToken);
+          if (
+            turnstileToken &&
+            !syncPromise &&
+            !orderSubmitting &&
+            Date.now() - lastSyncAttempt > 15000
+          ) {
+            syncPendingOrders();
+          }
+        },
+        "expired-callback": () => {
+          turnstileToken = "";
+        },
+        "error-callback": () => {
+          turnstileToken = "";
+          resolveTurnstileWaiters("");
+        },
+      });
+    } catch {
+      box.hidden = true;
+    }
+  }
+
+  function resetTurnstile() {
+    turnstileToken = "";
+    if (turnstileWidgetId !== null && window.turnstile) {
+      try {
+        window.turnstile.reset(turnstileWidgetId);
+      } catch {}
+    }
+  }
+
+  function waitForTurnstileToken(timeoutMs = 15000) {
+    if (!isTurnstileEnabled()) return Promise.resolve("");
+    if (turnstileToken) return Promise.resolve(turnstileToken);
+    if (turnstileWidgetId === null || !window.turnstile) return Promise.resolve("");
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (token) => {
+        if (settled) return;
+        settled = true;
+        resolve(token || "");
+      };
+      turnstileWaiters.push(finish);
+      window.setTimeout(() => finish(""), timeoutMs);
+      try {
+        window.turnstile.reset(turnstileWidgetId);
+      } catch {
+        finish("");
+      }
+    });
+  }
+
   function getTotals() {
     const qty = cart.reduce((sum, item) => sum + item.qty, 0);
     const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
@@ -492,7 +604,12 @@
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatEgp(subtotal);
 
     if (placeOrderBtn) {
-      placeOrderBtn.textContent = qty > 0 ? `تأكيد الأوردر (${qty})` : "تأكيد الأوردر";
+      placeOrderBtn.disabled = orderSubmitting;
+      placeOrderBtn.textContent = orderSubmitting
+        ? "جاري تأكيد الأوردر..."
+        : qty > 0
+          ? `تأكيد الأوردر (${qty})`
+          : "تأكيد الأوردر";
     }
 
     if (!cartItemsEl) return;
@@ -653,14 +770,19 @@
     writeJson(PENDING_ORDERS_KEY, queue);
   }
 
-  // بنرفع الأوردرات المعلّقة على Supabase أول ما الاتصال يبقى متاح
+  // بنرفع الأوردرات المعلّقة (اللي اتعملت وقت قطع النت) عن طريق Edge Function
   let syncPromise = null;
   function syncPendingOrders() {
     if (syncPromise) return syncPromise;
+    lastSyncAttempt = Date.now();
     syncPromise = (async () => {
       const pending = readJson(PENDING_ORDERS_KEY, []);
       const queue = Array.isArray(pending) ? pending.filter((o) => o && o.id) : [];
       if (!queue.length) return { synced: 0, failed: 0 };
+
+      if (isTurnstileEnabled() && (turnstileWidgetId === null || !window.turnstile)) {
+        return { synced: 0, failed: queue.length };
+      }
 
       let api;
       try {
@@ -672,19 +794,42 @@
       let synced = 0;
       let failed = 0;
       for (const order of queue) {
+        let token = "";
+        if (isTurnstileEnabled()) {
+          token = await waitForTurnstileToken();
+          if (!token) {
+            failed += 1;
+            break;
+          }
+          turnstileToken = "";
+        }
         try {
-          await api.dbCreateOrder(order);
+          await api.dbSubmitOrder(order, token);
           removeFromPending(order.id);
           synced += 1;
         } catch (err) {
-          if (err?.code === "23505") {
-            // الأوردر متسجل بالفعل على القاعدة
-            removeFromPending(order.id);
-            synced += 1;
-          } else {
+          const code = String(err?.code || "");
+          const temporary =
+            code === "NETWORK_ERROR" ||
+            code === "TURNSTILE_REQUIRED" ||
+            code === "TURNSTILE_FAILED" ||
+            code === "TURNSTILE_UNAVAILABLE" ||
+            code === "SERVER_ERROR" ||
+            code === "SERVER_NOT_CONFIGURED" ||
+            code.startsWith("HTTP_");
+          if (temporary) {
             failed += 1;
+            break;
           }
+          // أوردر قديم/غير مطابق لشروط المتجر — مش هينفع يترفع تاني
+          removeFromPending(order.id);
+          failed += 1;
         }
+      }
+
+      const stillPending = readJson(PENDING_ORDERS_KEY, []);
+      if ((!Array.isArray(stillPending) || stillPending.length === 0) && isTurnstileEnabled()) {
+        resetTurnstile();
       }
       return { synced, failed };
     })().finally(() => {
@@ -738,7 +883,24 @@
     return order;
   }
 
-  placeOrderBtn?.addEventListener("click", () => {
+  function orderErrorMessage(code) {
+    if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_FAILED" || code === "TURNSTILE_UNAVAILABLE") {
+      return "التحقق إنك مش روبوت فشل — جرّب تاني.";
+    }
+    if (code === "PRODUCT_UNAVAILABLE" || code === "INVALID_SIZE") {
+      return "في منتج في السلة مش متاح دلوقتي — حدّث الصفحة وجرّب تاني.";
+    }
+    if (typeof code === "string" && code.startsWith("INVALID_ORDER")) {
+      return "راجع الكمية والبيانات وجرّب تاني.";
+    }
+    if (code === "ORIGIN_NOT_ALLOWED") {
+      return "الأوردر مش متاح من العنوان ده.";
+    }
+    return "مش قدرنا نسجّل الأوردر دلوقتي — جرّب تاني أو كلّمنا على واتساب.";
+  }
+
+  placeOrderBtn?.addEventListener("click", async () => {
+    if (orderSubmitting) return;
     if (!cart.length) {
       showToast("السلة فاضية، ضيف قطعة الأول.", "error");
       return;
@@ -756,30 +918,80 @@
       return;
     }
 
-    const { subtotal, total } = getTotals();
-    const order = buildOrder({ name, phone, address, subtotal, total });
-
-    // نسجّل الأوردر محلياً ونرفعه على Supabase في الخلفية
-    queueOrderLocally(order);
-    syncPendingOrders();
-
-    // نفضّي السلة والبيانات بعد تسجيل الأوردر
-    cart = [];
-    writeJson(STORAGE_KEYS.cart, cart);
+    orderSubmitting = true;
     renderCart();
-    if (nameInput) nameInput.value = "";
-    if (phoneInput) phoneInput.value = "";
-    if (addressInput) addressInput.value = "";
 
-    // نعرض بيانات تحويل الشحن + زرار إرسال الإيصال على واتساب
-    openPayModal(order);
-    showToast(`تم تسجيل الأوردر ${order.id}`, "success");
+    try {
+      // 1) التحقق من إن العميل مش روبوت (Cloudflare Turnstile)
+      let token = "";
+      if (isTurnstileEnabled()) {
+        token = turnstileToken || (await waitForTurnstileToken());
+        if (!token) {
+          showToast("كمّل التحقق إنك مش روبوت الأول.", "error");
+          resetTurnstile();
+          return;
+        }
+        turnstileToken = "";
+      }
+
+      const { subtotal, total } = getTotals();
+      const order = buildOrder({ name, phone, address, subtotal, total });
+
+      // 2) الأوردر بيتسجل عن طريق Edge Function (Turnstile + تحقق كامل على السيرفر)
+      let finalOrder = order;
+      let savedOnline = false;
+      try {
+        const api = await import("./supabase-client.js");
+        const serverOrder = await api.dbSubmitOrder(order, token);
+        if (serverOrder && typeof serverOrder.total === "number") {
+          finalOrder = {
+            ...order,
+            ...serverOrder,
+            items: Array.isArray(serverOrder.items) ? serverOrder.items : order.items,
+          };
+        }
+        savedOnline = true;
+      } catch (err) {
+        if (err?.code !== "NETWORK_ERROR") {
+          resetTurnstile();
+          showToast(orderErrorMessage(err?.code), "error");
+          return;
+        }
+      }
+
+      // 3) نسخة محلية فوراً — ولو النت كان قطع الأوردر يفضل في الطابور ويتحاول يترفع لوحده
+      queueOrderLocally(finalOrder);
+      if (savedOnline) removeFromPending(finalOrder.id);
+      else window.setTimeout(() => syncPendingOrders(), 15000);
+      lastSentOrder = null;
+
+      // 4) نفضّي السلة والبيانات بعد تسجيل الأوردر
+      cart = [];
+      writeJson(STORAGE_KEYS.cart, cart);
+      renderCart();
+      if (nameInput) nameInput.value = "";
+      if (phoneInput) phoneInput.value = "";
+      if (addressInput) addressInput.value = "";
+
+      // 5) نعرض بيانات تحويل الشحن + زرار إرسال الإيصال على واتساب
+      openPayModal(finalOrder);
+      if (savedOnline) showToast(`تم تسجيل الأوردر ${finalOrder.id}`, "success");
+      else showToast(`النت قطع — الأوردر ${finalOrder.id} محفوظ وهيتسجل أول ما النت يرجع`, "info");
+      if (isTurnstileEnabled()) resetTurnstile();
+    } finally {
+      orderSubmitting = false;
+      renderCart();
+    }
   });
 
   // محاولة رفع أي أوردرات معلّقة من زيارات سابقة
   window.setTimeout(() => {
     syncPendingOrders();
   }, 2500);
+
+  window.addEventListener("online", () => {
+    syncPendingOrders();
+  });
 
   document.querySelectorAll("img").forEach((img) => {
     img.addEventListener(
@@ -1029,4 +1241,6 @@
   renderCart();
   // نجيب المنتجات من Supabase في الخلفية — لو فشل نكمل بكروت index.html
   loadRemoteProducts();
+  // نجهّز تحقق "أنا مش روبوت" (Cloudflare Turnstile) قبل تأكيد الأوردر
+  initTurnstile();
 })();
