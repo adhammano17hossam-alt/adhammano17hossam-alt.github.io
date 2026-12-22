@@ -10,6 +10,7 @@ import {
   dbDeleteOrder,
   dbClearOrders,
   isMissingTableError,
+  isMissingColumnError,
   dbFetchProducts,
   dbCreateProduct,
   dbUpdateProduct,
@@ -20,8 +21,16 @@ const ORDERS_KEY = "kreezz_orders";
 const PENDING_KEY = "kreezz_orders_pending_v1";
 const LOGS_KEY = "kreezz_admin_logs";
 
-const ORDER_STATUSES = ["جديد", "قيد التجهيز", "خرج للشحن", "تم التسليم", "ملغي"];
+const ORDER_STATUSES = ["جديد", "قيد التجهيز", "خرج للشحن", "تم التسليم", "تعذر التسليم", "ملغي"];
 const TRANSFER_STATUSES = ["لم يحوّل", "تم التحويل", "كاش عند الاستلام"];
+const PAYMENT_CHANNELS = ["", "كاش", "محفظة إلكترونية"];
+const DELIVERY_STATUSES = ["خرج للشحن", "تم التسليم", "تعذر التسليم"];
+const DELIVERY_STATUS_LABELS = {
+  "خرج للشحن": "مع المندوب",
+  "تم التسليم": "تم التسليم",
+  "تعذر التسليم": "تعذر التسليم",
+};
+const COURIER_FEE_DEFAULT = 60;
 
 let ordersCache = [];
 let unsyncedIds = new Set();
@@ -81,6 +90,52 @@ function formatDate(value) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return String(value);
   return d.toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+}
+
+function formatEgp(amount) {
+  return `${Number(amount || 0).toLocaleString("en-US")} EGP`;
+}
+
+function formatDuration(ms) {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return "—";
+  const totalMinutes = Math.max(0, Math.round(ms / 60000));
+  if (totalMinutes < 1) return "أقل من دقيقة";
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts = [];
+  if (days) parts.push(`${days} يوم`);
+  if (hours) parts.push(`${hours} ساعة`);
+  if (minutes && !days) parts.push(`${minutes} دقيقة`);
+  return parts.join(" و ");
+}
+
+function getDeliveryDurationMs(order) {
+  if (!order?.deliveredAt) return null;
+  const end = new Date(order.deliveredAt).getTime();
+  const start = new Date(order.shippedAt || order.createdAt || 0).getTime();
+  if (!Number.isFinite(end) || !Number.isFinite(start) || end < start) return null;
+  return end - start;
+}
+
+function getRemainingAmount(order) {
+  return Math.max(0, Number(order?.total || 0) - Number(order?.paidAmount || 0));
+}
+
+function getCourierFee(order) {
+  const fee = Number(order?.courierFee);
+  return Number.isFinite(fee) && fee >= 0 ? fee : COURIER_FEE_DEFAULT;
+}
+
+function getShippingFee(order) {
+  const fee = Number(order?.shippingFee);
+  return Number.isFinite(fee) && fee >= 0 ? fee : 60;
+}
+
+function deliveryStatusClass(status) {
+  if (status === "تم التسليم") return "is-delivered";
+  if (status === "تعذر التسليم") return "is-failed";
+  return "is-pending";
 }
 
 /* ------------------------------ Orders sync ------------------------------- */
@@ -569,16 +624,19 @@ async function handleDeleteProduct(productId, btn) {
 
 let activeView = "orders";
 function switchView(view) {
-  activeView = view === "products" ? "products" : "orders";
+  activeView = ["orders", "delivery", "products"].includes(view) ? view : "orders";
   const ordersView = document.getElementById("ordersView");
+  const deliveryView = document.getElementById("deliveryView");
   const productsView = document.getElementById("productsView");
   if (ordersView) ordersView.hidden = activeView !== "orders";
+  if (deliveryView) deliveryView.hidden = activeView !== "delivery";
   if (productsView) productsView.hidden = activeView !== "products";
   document.querySelectorAll(".view-tab").forEach((tab) => {
     const isActive = tab.dataset.view === activeView;
     tab.classList.toggle("is-active", isActive);
     tab.setAttribute("aria-pressed", isActive ? "true" : "false");
   });
+  if (activeView === "delivery") renderDelivery();
   if (activeView === "products") {
     renderProductsStatus();
     renderProductsAdmin();
@@ -786,7 +844,14 @@ function renderOrders() {
         ${order.promoCode ? `<span class="promo-tag">كود: ${escapeHtml(order.promoCode)}</span>` : ""}
       </td>
       <td>${escapeHtml(order.paymentMethod || "كاش عند الاستلام")}</td>
-      <td><strong>${Number(order.total || 0).toLocaleString()} EGP</strong></td>
+      <td>
+        <strong>${Number(order.total || 0).toLocaleString()} EGP</strong>
+        <div class="order-date">+ شحن ${formatEgp(getShippingFee(order))}</div>
+      </td>
+      <td>
+        <strong>${formatEgp(order.paidAmount || 0)}</strong>
+        <div class="order-date">باقي ${formatEgp(getRemainingAmount(order))}${order.paymentChannel ? ` · ${escapeHtml(order.paymentChannel)}` : ""}</div>
+      </td>
       <td>
         <select class="row-select transfer-select" data-id="${escapeHtml(order.id)}">
           ${buildSelectOptions(TRANSFER_STATUSES, order.transferStatus)}
@@ -797,6 +862,7 @@ function renderOrders() {
           ${buildSelectOptions(ORDER_STATUSES, order.orderStatus)}
         </select>
       </td>
+      <td>${escapeHtml(formatDuration(getDeliveryDurationMs(order)))}</td>
       <td>
         <div class="row-actions">
           <button type="button" class="btn-mini copy-btn" data-id="${escapeHtml(order.id)}">نسخ</button>
@@ -832,12 +898,130 @@ function renderOrders() {
   ordersTbody.querySelectorAll("[data-del]").forEach((btn) => {
     btn.addEventListener("click", () => handleDeleteOrder(btn.dataset.del, btn));
   });
+
+  renderDelivery();
+}
+
+/* ------------------------------ Delivery tab ------------------------------ */
+
+function renderDelivery() {
+  const deliveryOrders = ordersCache.filter((o) => DELIVERY_STATUSES.includes(o.orderStatus));
+  const delivered = deliveryOrders.filter((o) => o.orderStatus === "تم التسليم");
+  const pending = deliveryOrders.filter((o) => o.orderStatus === "خرج للشحن");
+  const failed = deliveryOrders.filter((o) => o.orderStatus === "تعذر التسليم");
+
+  const cash = deliveryOrders
+    .filter((o) => o.paymentChannel === "كاش")
+    .reduce((sum, o) => sum + Number(o.paidAmount || 0), 0);
+  const wallet = deliveryOrders
+    .filter((o) => o.paymentChannel === "محفظة إلكترونية")
+    .reduce((sum, o) => sum + Number(o.paidAmount || 0), 0);
+  const totalPaid = deliveryOrders.reduce((sum, o) => sum + Number(o.paidAmount || 0), 0);
+  const remaining = deliveryOrders.reduce((sum, o) => sum + getRemainingAmount(o), 0);
+  const dues = delivered.reduce((sum, o) => sum + getCourierFee(o), 0);
+  const netCash = cash - dues;
+
+  const durations = delivered.map((o) => getDeliveryDurationMs(o)).filter((v) => v != null);
+  const avgDuration = durations.length
+    ? durations.reduce((sum, v) => sum + v, 0) / durations.length
+    : null;
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+  setText("delivPending", String(pending.length));
+  setText("delivDelivered", String(delivered.length));
+  setText("delivFailed", String(failed.length));
+  setText("delivTotalPaid", formatEgp(totalPaid));
+  setText("delivCash", formatEgp(cash));
+  setText("delivWallet", formatEgp(wallet));
+  setText("delivRemaining", formatEgp(remaining));
+  setText("delivDues", formatEgp(dues));
+  setText("delivNetCash", `${netCash < 0 ? "-" : ""}${formatEgp(Math.abs(netCash))}`);
+  setText("delivAvgDuration", formatDuration(avgDuration));
+
+  const tbody = document.getElementById("deliveryTbody");
+  const empty = document.getElementById("deliveryEmpty");
+  if (!tbody) return;
+
+  const sorted = [...deliveryOrders].sort(
+    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+  );
+  tbody.innerHTML = "";
+  if (empty) empty.hidden = sorted.length > 0;
+
+  sorted.forEach((order) => {
+    const itemsHtml = (order.items || [])
+      .map(
+        (i) =>
+          `<li>${escapeHtml(i.name || i.title)} (${escapeHtml(i.size)}) × ${Number(i.qty || 1)}</li>`
+      )
+      .join("");
+    const durationMs = getDeliveryDurationMs(order);
+    const statusLabel = DELIVERY_STATUS_LABELS[order.orderStatus] || order.orderStatus;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>
+        <span class="order-id">${escapeHtml(order.id)}</span>
+        <span class="order-date">${escapeHtml(formatDate(order.createdAt))}</span>
+      </td>
+      <td>
+        <strong>${escapeHtml(order.customerName)}</strong><br>
+        <span dir="ltr">${escapeHtml(order.customerPhone)}</span>
+      </td>
+      <td>${escapeHtml(order.customerAddress || "")}</td>
+      <td><ul class="items-list">${itemsHtml}</ul></td>
+      <td>
+        <strong>${formatEgp(getShippingFee(order))}</strong>
+        <div class="order-date">${escapeHtml(order.transferStatus || "")}</div>
+      </td>
+      <td><strong>${formatEgp(order.paidAmount || 0)}</strong></td>
+      <td>${formatEgp(getRemainingAmount(order))}</td>
+      <td>
+        ${
+          order.paymentChannel
+            ? `<span class="channel-pill">${escapeHtml(order.paymentChannel)}</span>`
+            : "—"
+        }
+      </td>
+      <td>
+        <span class="status-pill ${deliveryStatusClass(order.orderStatus)}">${escapeHtml(statusLabel)}</span>
+      </td>
+      <td>
+        ${escapeHtml(formatDuration(durationMs))}
+        ${order.deliveredAt ? `<div class="order-date">${escapeHtml(formatDate(order.deliveredAt))}</div>` : ""}
+      </td>
+      <td class="courier-note-cell">${escapeHtml(order.courierNote || "—")}</td>
+    `;
+    tbody.appendChild(tr);
+  });
 }
 
 /* -------------------------------- Actions --------------------------------- */
 
 async function updateOrderField(orderId, field, value) {
-  ordersCache = ordersCache.map((o) => (o.id === orderId ? { ...o, [field]: value } : o));
+  const nowIso = new Date().toISOString();
+  ordersCache = ordersCache.map((o) => {
+    if (o.id !== orderId) return o;
+    const next = { ...o, [field]: value };
+    if (field === "orderStatus") {
+      if (value === "خرج للشحن") {
+        next.shippedAt = o.shippedAt || nowIso;
+        next.deliveredAt = null;
+      } else if (value === "تم التسليم") {
+        next.shippedAt = o.shippedAt || nowIso;
+        next.deliveredAt = o.deliveredAt || nowIso;
+      } else if (value === "تعذر التسليم") {
+        next.shippedAt = o.shippedAt || nowIso;
+        next.deliveredAt = null;
+      } else {
+        next.shippedAt = null;
+        next.deliveredAt = null;
+      }
+    }
+    return next;
+  });
   saveLocalOrders(ordersCache);
 
   // لو الأوردر لسه في طابور الرفع، نحدّث النسخة المعلّقة كمان
@@ -898,7 +1082,10 @@ function exportCsv() {
 
   const headers = [
     "Order ID", "Date", "Customer Name", "Phone", "Zone", "Address",
-    "Items", "Promo", "Payment Method", "Transfer Status", "Order Status", "Total (EGP)",
+    "Items", "Promo", "Payment Method", "Transfer Status", "Order Status",
+    "Total (EGP)", "Shipping Fee (EGP)", "Courier Fee (EGP)", "Paid (EGP)",
+    "Remaining (EGP)", "Payment Channel", "Shipped At", "Delivered At",
+    "Delivery Duration (min)", "Courier Note",
   ];
   const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
 
@@ -908,10 +1095,15 @@ function exportCsv() {
       const itemsText = (o.items || [])
         .map((i) => `${i.name || i.title} (${i.size}) x${i.qty}`)
         .join(" | ");
+      const durationMs = getDeliveryDurationMs(o);
       return [
         o.id, o.createdAt, o.customerName, o.customerPhone, o.shippingZone,
         o.customerAddress, itemsText, o.promoCode || "", o.paymentMethod,
-        o.transferStatus, o.orderStatus, o.total,
+        o.transferStatus, o.orderStatus, o.total, getShippingFee(o), getCourierFee(o),
+        Number(o.paidAmount || 0), getRemainingAmount(o), o.paymentChannel || "",
+        o.shippedAt || "", o.deliveredAt || "",
+        durationMs == null ? "" : Math.round(durationMs / 60000),
+        o.courierNote || "",
       ]
         .map(escapeCsv)
         .join(",");

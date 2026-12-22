@@ -61,6 +61,11 @@ export function isAdminUser(user) {
   return user?.app_metadata?.role === "admin";
 }
 
+// المندوب: لازم يكون في App Metadata بتاع المستخدم {"role": "courier"}
+export function isCourierUser(user) {
+  return user?.app_metadata?.role === "courier";
+}
+
 /* -------------------------------------------------------------------------- */
 /*                              Products (Supabase)                           */
 /* -------------------------------------------------------------------------- */
@@ -203,6 +208,13 @@ const FIELD_TO_COLUMN = {
   subtotal: "subtotal",
   discount: "discount",
   total: "total",
+  shippingFee: "shipping_fee",
+  courierFee: "courier_fee",
+  shippedAt: "shipped_at",
+  deliveredAt: "delivered_at",
+  paidAmount: "paid_amount",
+  paymentChannel: "payment_channel",
+  courierNote: "courier_note",
 };
 
 function rowToOrder(row) {
@@ -221,6 +233,13 @@ function rowToOrder(row) {
     subtotal: Number(row.subtotal || 0),
     discount: Number(row.discount || 0),
     total: Number(row.total || 0),
+    shippingFee: Number(row.shipping_fee ?? 60),
+    courierFee: Number(row.courier_fee ?? 60),
+    shippedAt: row.shipped_at || null,
+    deliveredAt: row.delivered_at || null,
+    paidAmount: Number(row.paid_amount || 0),
+    paymentChannel: row.payment_channel || "",
+    courierNote: row.courier_note || "",
   };
 }
 
@@ -231,6 +250,12 @@ function orderToRow(order) {
     let value = order[field];
     if (field === "promoCode" && !value) value = null;
     if (field === "shippingZone" && !value) value = "";
+    if (field === "paymentChannel" && !value) value = "";
+    if (field === "courierNote" && !value) value = "";
+    if (field === "paidAmount") value = Math.max(0, Number(value) || 0);
+    if ((field === "shippingFee" || field === "courierFee") && value !== null) {
+      value = Math.max(0, Number(value) || 0);
+    }
     row[column] = value;
   }
   if (Array.isArray(row.items)) {
@@ -243,6 +268,14 @@ function orderToRow(order) {
     }));
   }
   return row;
+}
+
+export function isMissingColumnError(error) {
+  return (
+    error?.code === "PGRST204" ||
+    error?.code === "42703" ||
+    /could not find the .*column|column .* does not exist/i.test(String(error?.message || ""))
+  );
 }
 
 export function isMissingTableError(error) {

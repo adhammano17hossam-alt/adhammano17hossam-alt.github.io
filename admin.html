@@ -46,6 +46,7 @@
       </div>
 
       <div class="topbar-actions">
+        <a href="courier.html" class="btn-ghost topbar-link">لوحة المندوب</a>
         <button id="exportCsvBtn" type="button" class="btn-ghost">تصدير CSV</button>
         <button id="refreshBtn" type="button" class="btn-ghost">تحديث</button>
         <button id="logoutBtn" type="button" class="btn-danger">خروج</button>
@@ -55,6 +56,7 @@
     <main class="container">
       <nav class="view-tabs" aria-label="أقسام اللوحة">
         <button id="tabOrders" type="button" class="view-tab is-active" data-view="orders" aria-pressed="true">الأوردرات</button>
+        <button id="tabDelivery" type="button" class="view-tab" data-view="delivery" aria-pressed="false">التوصيل</button>
         <button id="tabProducts" type="button" class="view-tab" data-view="products" aria-pressed="false">
           المنتجات <span id="productsCount" class="tab-count"></span>
         </button>
@@ -94,6 +96,7 @@
               <option value="قيد التجهيز">قيد التجهيز</option>
               <option value="خرج للشحن">خرج للشحن</option>
               <option value="تم التسليم">تم التسليم</option>
+              <option value="تعذر التسليم">تعذر التسليم</option>
               <option value="ملغي">ملغي</option>
             </select>
 
@@ -126,8 +129,10 @@
                   <th>القطع</th>
                   <th>الدفع</th>
                   <th>الإجمالي</th>
+                  <th>التحصيل</th>
                   <th>حالة التحويل</th>
                   <th>حالة الأوردر</th>
+                  <th>مدة التوصيل</th>
                   <th>إجراءات</th>
                 </tr>
               </thead>
@@ -135,6 +140,75 @@
             </table>
           </div>
           <p id="emptyState" class="empty-state" hidden>مفيش أوردرات مطابقة للفلترة الحالية.</p>
+        </section>
+      </div>
+
+      <div id="deliveryView" class="view-section" hidden>
+        <section class="stats-grid" aria-label="ملخص التوصيل">
+          <article class="stat-card">
+            <span>مع المندوب (خرج للشحن)</span>
+            <strong id="delivPending">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>تم تسليمها</span>
+            <strong id="delivDelivered">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>تعذر تسليمها</span>
+            <strong id="delivFailed">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>إجمالي المدفوع من العملاء</span>
+            <strong id="delivTotalPaid">0 EGP</strong>
+          </article>
+          <article class="stat-card">
+            <span>كاش محصّل (المنتجات)</span>
+            <strong id="delivCash">0 EGP</strong>
+          </article>
+          <article class="stat-card">
+            <span>محفظة إلكترونية (المنتجات)</span>
+            <strong id="delivWallet">0 EGP</strong>
+          </article>
+          <article class="stat-card">
+            <span>الباقي على العملاء</span>
+            <strong id="delivRemaining">0 EGP</strong>
+          </article>
+          <article class="stat-card accent">
+            <span>حساب التوصيل (60 ج × مسلّم)</span>
+            <strong id="delivDues">0 EGP</strong>
+          </article>
+          <article class="stat-card">
+            <span>صافي الكاش للتسليم للمتجر</span>
+            <strong id="delivNetCash">0 EGP</strong>
+          </article>
+          <article class="stat-card">
+            <span>متوسط مدة التوصيل</span>
+            <strong id="delivAvgDuration">—</strong>
+          </article>
+        </section>
+
+        <section class="table-card">
+          <div class="table-responsive">
+            <table class="orders-table delivery-table">
+              <thead>
+                <tr>
+                  <th>الأوردر</th>
+                  <th>العميل</th>
+                  <th>العنوان</th>
+                  <th>المنتجات</th>
+                  <th>الشحن</th>
+                  <th>المدفوع</th>
+                  <th>الباقي</th>
+                  <th>طريقة الدفع</th>
+                  <th>حالة التسليم</th>
+                  <th>المدة</th>
+                  <th>ملاحظة المندوب</th>
+                </tr>
+              </thead>
+              <tbody id="deliveryTbody"></tbody>
+            </table>
+          </div>
+          <p id="deliveryEmpty" class="empty-state" hidden>مفيش أوردرات في مرحلة التوصيل حالياً.</p>
         </section>
       </div>
 

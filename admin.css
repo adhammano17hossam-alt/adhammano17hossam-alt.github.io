@@ -153,5 +153,48 @@ button, select, input { font-family: inherit; }
 .modal-actions .btn-primary { margin-top: 0; }
 .modal-actions .btn-ghost { padding: 12px 18px; }
 
+/* ------------------------------- Delivery UI ------------------------------ */
+.topbar-link { display: inline-flex; align-items: center; text-decoration: none; }
+.db-status.is-ok { background: var(--green-soft); border-color: rgba(0, 109, 53, 0.3); color: var(--green); }
+.status-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.status-pill.is-pending { background: #fff4e5; color: #9a5b00; border: 1px solid rgba(154, 91, 0, 0.2); }
+.status-pill.is-delivered { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0, 109, 53, 0.25); }
+.status-pill.is-failed { background: var(--cherry-soft); color: var(--cherry); border: 1px solid rgba(122, 14, 38, 0.25); }
+.channel-pill { display: inline-block; padding: 3px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 11px; font-weight: 800; white-space: nowrap; }
+.courier-note-cell { min-width: 150px; max-width: 240px; color: var(--muted); font-size: 12px; white-space: pre-wrap; }
+.delivery-table { min-width: 1200px; }
+
+/* ------------------------------ Courier page ------------------------------ */
+.courier-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.courier-note { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.courier-list { display: flex; flex-direction: column; gap: 14px; }
+.courier-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03); }
+.courier-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.courier-card-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.courier-customer { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.courier-customer strong { font-size: 15px; }
+.courier-customer a { color: var(--cherry); font-weight: 800; text-decoration: none; direction: ltr; align-self: flex-start; }
+.courier-customer p { color: var(--muted); line-height: 1.7; }
+.courier-money { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 12px; }
+.courier-money > div { display: flex; flex-direction: column; gap: 2px; }
+.courier-money span { color: var(--muted); }
+.courier-money strong { font-size: 13px; }
+.courier-done { padding: 8px 12px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 12px; font-weight: 800; }
+.courier-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; border-top: 1px dashed var(--line); padding-top: 12px; }
+.field-inline { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.field-inline input, .field-inline select { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; font-weight: 600; }
+.field-inline input:focus, .field-inline select:focus { outline: 2px solid rgba(122, 14, 38, 0.22); outline-offset: 1px; border-color: var(--cherry); }
+.courier-note-field { grid-column: 1 / -1; }
+.courier-full-btn { align-self: end; height: 36px; }
+.courier-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.courier-actions .btn-primary { margin-top: 0; padding: 10px 16px; font-size: 13px; }
+.courier-actions .btn-ghost, .courier-actions .btn-outline-danger { padding: 10px 14px; font-size: 13px; }
+.courier-error { grid-column: 1 / -1; min-height: 18px; margin: 0; color: var(--cherry); font-size: 12px; font-weight: 800; }
+.courier-error:empty { display: none; }
+.courier-card.is-busy { opacity: 0.7; pointer-events: none; }
+
 @media (max-width: 700px) { .topbar, .container { padding-left: 16px; padding-right: 16px; } }
-@media (max-width: 620px) { .form-grid { grid-template-columns: 1fr; } }
+@media (max-width: 620px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .courier-card-body { grid-template-columns: 1fr; }
+}

@@ -133,7 +133,7 @@
         <span class="trust-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>
         </span>
-        <span class="trust-copy"><strong>Shipping via E-Wallet</strong><small>الشحن على المحفظة الإلكترونية</small></span>
+        <span class="trust-copy"><strong>Shipping via E-Wallet</strong><small>الشحن 60 جنيه على المحفظة الإلكترونية</small></span>
       </li>
       <li class="trust-item">
         <span class="trust-icon" aria-hidden="true">
@@ -346,7 +346,7 @@
       <article class="step-card" data-reveal style="--reveal-delay: 90ms">
         <span class="step-num" aria-hidden="true">02</span>
         <h3>Pay the shipping</h3>
-        <p>Confirm your order and transfer the shipping cost to our e-wallet — then send the transfer receipt to us on WhatsApp. InstaPay is coming soon.</p>
+        <p>Confirm your order and transfer the fixed 60 EGP shipping cost to our e-wallet. Your order is saved automatically in our system — no need to send it on WhatsApp. InstaPay is coming soon.</p>
       </article>
       <article class="step-card" data-reveal style="--reveal-delay: 180ms">
         <span class="step-num" aria-hidden="true">03</span>
@@ -386,7 +386,7 @@
             <span class="faq-icon" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>القاهرة والجيزة من 1 لـ 3 أيام عمل، وباقي المحافظات من 2 لـ 5 أيام عمل. تكلفة الشحن بتتحدد حسب منطقتك — هنقولك على المبلغ على واتساب عشان تحوّله على المحفظة الإلكترونية قبل الشحن.</p>
+            <p>القاهرة والجيزة من 1 لـ 3 أيام عمل، وباقي المحافظات من 2 لـ 5 أيام عمل. تكلفة الشحن 60 جنيه لكل أوردر، وبتتحوّل على المحفظة الإلكترونية قبل الشحن.</p>
           </div>
         </details>
 
@@ -396,7 +396,7 @@
             <span class="faq-icon" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p><strong>الشحن</strong> بيتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، و<strong>ثمن المنتجات</strong> بتدفعه كاش عند الاستلام. إنستاباي قريب جداً.</p>
+            <p><strong>الشحن (60 جنيه)</strong> بيتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، و<strong>ثمن المنتجات</strong> بتدفعه كاش عند الاستلام. إنستاباي قريب جداً.</p>
           </div>
         </details>
 
@@ -406,7 +406,7 @@
             <span class="faq-icon" aria-hidden="true"></span>
           </summary>
           <div class="faq-answer">
-            <p>أيوه، الاستبدال متاح خلال 14 يوم بشرط إن القطعة متلبستش والـ تاج لسه موجود. كلّمنا على واتساب وهنساعدك في الإجراء. <a href="policies.html">اقرأ السياسة كاملة</a></p>
+            <p>أيوه، الاستبدال أو الاسترجاع متاح خلال 14 يوم بشرط إن المنتج يكون سليم ومتأثرش بسبب سوء استخدام العميل، والتاج والتغليف لسه موجودين. لو فيه عيب مصنعي مش بسبب سوء الاستخدام بنستبدله على حسابنا. كلّمنا على واتساب وهنساعدك في الإجراء. <a href="policies.html">اقرأ السياسة كاملة</a></p>
           </div>
         </details>
 
@@ -500,7 +500,7 @@
         <input id="customerPhone" type="tel" placeholder="رقم الموبايل">
         <input id="customerAddress" type="text" placeholder="المنطقة / العنوان">
         <div class="cart-pay-note" dir="rtl">
-          <p><strong>الدفع:</strong> تكلفة الشحن بتتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، وثمن المنتجات كاش عند الاستلام.</p>
+          <p><strong>الدفع:</strong> الشحن 60 جنيه بيتحوّل على المحفظة الإلكترونية <bdi dir="ltr">01276163965</bdi> قبل الشحن، وثمن المنتجات كاش عند الاستلام.</p>
           <p class="cart-pay-soon">إنستاباي قريباً</p>
         </div>
       </div>
@@ -509,15 +509,15 @@
     <div class="cart-footer">
       <div class="cart-summary">
         <div class="summary-row">
-          <span>Subtotal</span>
+          <span>المنتجات — كاش عند الاستلام</span>
           <span id="cartSubtotal">0 EGP</span>
         </div>
         <div class="summary-row">
-          <span>Shipping</span>
-          <span>E-Wallet</span>
+          <span>الشحن — محفظة إلكترونية</span>
+          <span id="cartShipping">0 EGP</span>
         </div>
         <div class="summary-row summary-total">
-          <span>Total</span>
+          <span>الإجمالي الكلي</span>
           <strong id="cartTotal">0 EGP</strong>
         </div>
       </div>
@@ -527,7 +527,7 @@
       <button id="placeOrderBtn" class="btn place-order-btn" type="button">
         تأكيد الأوردر
       </button>
-      <p class="cart-save-note" dir="rtl">الأوردر بيتسجل تلقائياً في لوحة الإدارة — وبعدها هيظهرلك رقم المحفظة لتحويل الشحن وإرسال الإيصال على واتساب.</p>
+      <p class="cart-save-note" dir="rtl">الأوردر بيتسجل تلقائياً في لوحة الإدارة — وبعدها هيظهرلك رقم المحفظة ومبلغ الشحن المطلوب تحويله.</p>
     </div>
   </aside>
 
@@ -564,6 +564,7 @@
     </div>
     <div class="pay-body" dir="rtl">
       <p class="pay-order-line">رقم الأوردر: <strong id="payOrderId" dir="ltr"></strong></p>
+      <p class="pay-hint">الأوردر اتحفظ تلقائياً في لوحة الإدارة — مش محتاج تبعته على واتساب.</p>
 
       <div class="pay-box">
         <p class="pay-box-title">حوّل تكلفة الشحن على المحفظة الإلكترونية</p>
@@ -581,16 +582,16 @@
           <strong id="payCashTotal">0 EGP</strong>
         </div>
         <div>
-          <span>الشحن</span>
-          <strong>على المحفظة الإلكترونية</strong>
+          <span>الشحن — على المحفظة الإلكترونية</span>
+          <strong id="payShipFee">60 EGP</strong>
+        </div>
+        <div class="pay-total-row">
+          <span>الإجمالي الكلي</span>
+          <strong id="payGrandTotal">0 EGP</strong>
         </div>
       </div>
 
       <p class="pay-note">إنستاباي قريباً 🚀</p>
-
-      <button id="sendReceiptBtn" type="button" class="btn whatsapp-btn">
-        أرسل إيصال التحويل على واتساب
-      </button>
     </div>
   </div>
 

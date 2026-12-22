@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KREEZZ — لوحة المندوب</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/favicon.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co;">
+  <link rel="stylesheet" href="./admin.css">
+</head>
+<body>
+  <section id="courierLoginScreen" class="login-wrap">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="./img/logo-light.png" alt="KREEZZ">
+        <div>
+          <h1>COURIER</h1>
+          <p>لوحة المندوب — الأوردرات والتحصيل</p>
+        </div>
+      </div>
+
+      <form id="courierLoginForm" class="login-form" novalidate>
+        <label for="courierEmail">البريد الإلكتروني</label>
+        <input id="courierEmail" type="email" autocomplete="username" placeholder="courier@example.com" dir="ltr" required>
+
+        <label for="courierPass">كلمة المرور</label>
+        <input id="courierPass" type="password" autocomplete="current-password" dir="ltr" required>
+
+        <button id="courierLoginBtn" type="submit" class="btn-primary">دخول للوحة</button>
+        <p id="courierLoginError" class="error-msg" role="alert"></p>
+        <p class="login-hint">الدخول متاح لحساب المندوب (role: courier) أو حساب الأدمن.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="courierDashboard" class="dashboard" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="img/logo-light.png" alt="KREEZZ">
+        <div>
+          <strong>COURIER</strong>
+          <span id="courierLiveClock"></span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <a id="courierAdminLink" href="admin.html" class="btn-ghost topbar-link" hidden>لوحة الأدمن</a>
+        <button id="courierRefreshBtn" type="button" class="btn-ghost">تحديث</button>
+        <button id="courierLogoutBtn" type="button" class="btn-danger">خروج</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <p id="courierDbStatus" class="db-status" role="status" hidden></p>
+      <p id="courierNotice" class="db-status is-ok" role="status" hidden></p>
+
+      <section class="stats-grid" aria-label="ملخص حساب المندوب">
+        <article class="stat-card accent">
+          <span>حساب التوصيل (60 ج × المسلّم)</span>
+          <strong id="cStatDues">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>أوردرات تم تسليمها</span>
+          <strong id="cStatDelivered">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>معايا (خرج للشحن)</span>
+          <strong id="cStatPending">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>تعذر تسليمها</span>
+          <strong id="cStatFailed">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>إجمالي المحصّل</span>
+          <strong id="cStatCollected">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>محصّل كاش</span>
+          <strong id="cStatCash">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>محصّل محفظة إلكترونية</span>
+          <strong id="cStatWallet">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>الباقي على العملاء</span>
+          <strong id="cStatRemaining">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>صافي الكاش للتسليم للمتجر</span>
+          <strong id="cStatNetCash">0 EGP</strong>
+        </article>
+        <article class="stat-card">
+          <span>متوسط مدة التوصيل</span>
+          <strong id="cStatAvgDuration">—</strong>
+        </article>
+      </section>
+
+      <section class="courier-toolbar">
+        <div class="view-tabs" role="tablist" aria-label="فلترة الأوردرات">
+          <button type="button" class="view-tab is-active" data-cfilter="all" aria-pressed="true">
+            الكل <span class="tab-count" id="cCountAll">0</span>
+          </button>
+          <button type="button" class="view-tab" data-cfilter="pending" aria-pressed="false">
+            معايا <span class="tab-count" id="cCountPending">0</span>
+          </button>
+          <button type="button" class="view-tab" data-cfilter="delivered" aria-pressed="false">
+            تم التسليم <span class="tab-count" id="cCountDelivered">0</span>
+          </button>
+          <button type="button" class="view-tab" data-cfilter="failed" aria-pressed="false">
+            تعذر التسليم <span class="tab-count" id="cCountFailed">0</span>
+          </button>
+        </div>
+        <p class="courier-note">سجّل المبلغ المحصّل وطريقته (كاش / محفظة إلكترونية) بعد كل أوردر. حساب التوصيل 60 جنيه لكل أوردر يتم تسليمه بنجاح.</p>
+      </section>
+
+      <section id="courierOrders" class="courier-list" aria-live="polite"></section>
+      <p id="courierEmpty" class="empty-state table-card" hidden>مفيش أوردرات في المرحلة دي حالياً.</p>
+    </main>
+  </div>
+
+  <script type="module" src="./courier.js"></script>
+</body>
+</html>

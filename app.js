@@ -2,8 +2,9 @@
   const WHATSAPP_NUMBER = "201276163965"; // رقم واتساب المتجر بدون +
   const EWALLET_NUMBER = "01276163965"; // رقم المحفظة الإلكترونية اللي بيحوّل عليه الشحن
   const PAYMENT_METHOD = "محفظة إلكترونية"; // طريقة دفع تكلفة الشحن
-  // تكلفة الشحن: لسه بتتحدد حسب المنطقة — سيبه null لحد ما تحددها، أو حط رقم ثابت.
-  const SHIPPING_FEE = null;
+  // تكلفة الشحن الثابتة للعميل (بتتحوّل على المحفظة الإلكترونية) + أجر توصيل المندوب للأوردر المسلّم.
+  const SHIPPING_FEE = 60;
+  const COURIER_FEE = 60;
 
   // Cloudflare Turnstile (تحقق "أنا مش روبوت") — حط هنا الـ Site Key من Cloudflare Dashboard.
   // لو فاضي، التحقق مش هيتعرض (لازم الإعداد ده في الإنتاج).
@@ -275,6 +276,7 @@
   const cartCountEl = document.getElementById("cartCount");
   const cartTotalEl = document.getElementById("cartTotal");
   const cartSubtotalEl = document.getElementById("cartSubtotal");
+  const cartShippingEl = document.getElementById("cartShipping");
   const mobileCartCount = document.getElementById("mobileCartCount");
   const mobileCartTotal = document.getElementById("mobileCartTotal");
 
@@ -400,20 +402,19 @@
     const cashEl = document.getElementById("payCashTotal");
     if (cashEl) cashEl.textContent = formatEgp(Number(order.total || 0));
     const shipEl = document.getElementById("payShipAmount");
-    if (shipEl) {
-      const fee = getShippingFee();
-      shipEl.textContent =
-        fee !== null
-          ? `مبلغ الشحن المطلوب تحويله: ${formatEgp(fee)}`
-          : "مبلغ الشحن بيتحدد حسب منطقتك — هنأكدلك المبلغ على واتساب قبل التحويل.";
-    }
+    const fee = getShippingFee();
+    if (shipEl) shipEl.textContent = `مبلغ الشحن المطلوب تحويله: ${formatEgp(fee ?? 60)}`;
+    const shipFeeEl = document.getElementById("payShipFee");
+    if (shipFeeEl) shipFeeEl.textContent = formatEgp(fee ?? 60);
+    const grandEl = document.getElementById("payGrandTotal");
+    if (grandEl) grandEl.textContent = formatEgp(Number(order.total || 0) + (fee ?? 60));
     const copyBtn = document.getElementById("copyWalletBtn");
     if (copyBtn) copyBtn.textContent = "نسخ";
     payModal?.classList.add("is-open");
     payOverlay?.classList.add("is-open");
     document.body.classList.add("pay-open");
     document.body.style.overflow = "hidden";
-    document.getElementById("sendReceiptBtn")?.focus();
+    document.getElementById("closePayBtn")?.focus();
   }
 
   function closePayModal() {
@@ -449,23 +450,6 @@
     } catch {
       showToast(`انسخ الرقم يدوياً: ${EWALLET_NUMBER}`, "info");
     }
-  });
-
-  document.getElementById("sendReceiptBtn")?.addEventListener("click", () => {
-    if (!payOrder) return;
-    const fee = getShippingFee();
-    const lines = [
-      "أوردر جاهز لتحويل الشحن — KREEZZ",
-      `رقم الأوردر: ${payOrder.id}`,
-      `الاسم: ${payOrder.customerName}`,
-      `الموبايل: ${payOrder.customerPhone}`,
-      `إجمالي المنتجات (كاش عند الاستلام): ${formatEgp(Number(payOrder.total || 0))}`,
-      fee !== null ? `مبلغ الشحن: ${formatEgp(fee)}` : "مبلغ الشحن: حسب المنطقة",
-      `المحفظة الإلكترونية: ${EWALLET_NUMBER}`,
-      "وده إيصال التحويل 👇 (هبعت الصورة هنا)",
-    ];
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
-    window.open(url, "_blank", "noopener");
   });
 
   document.addEventListener("keydown", (e) => {
@@ -587,7 +571,8 @@
   function getTotals() {
     const qty = cart.reduce((sum, item) => sum + item.qty, 0);
     const subtotal = cart.reduce((sum, item) => sum + item.qty * item.price, 0);
-    return { qty, subtotal, total: subtotal };
+    const shipping = cart.length ? (getShippingFee() ?? 0) : 0;
+    return { qty, subtotal, shipping, total: subtotal, grandTotal: subtotal + shipping };
   }
 
   function formatEgp(amount) {
@@ -595,13 +580,14 @@
   }
 
   function renderCart() {
-    const { qty, subtotal, total } = getTotals();
+    const { qty, subtotal, shipping, total, grandTotal } = getTotals();
 
     if (cartCountEl) cartCountEl.textContent = String(qty);
     if (mobileCartCount) mobileCartCount.textContent = String(qty);
-    if (mobileCartTotal) mobileCartTotal.textContent = formatEgp(total);
-    if (cartTotalEl) cartTotalEl.textContent = formatEgp(total);
+    if (mobileCartTotal) mobileCartTotal.textContent = formatEgp(grandTotal);
+    if (cartTotalEl) cartTotalEl.textContent = formatEgp(grandTotal);
     if (cartSubtotalEl) cartSubtotalEl.textContent = formatEgp(subtotal);
+    if (cartShippingEl) cartShippingEl.textContent = formatEgp(shipping);
 
     if (placeOrderBtn) {
       placeOrderBtn.disabled = orderSubmitting;
@@ -877,6 +863,11 @@
       subtotal,
       discount: 0,
       total,
+      shippingFee: getShippingFee() ?? 0,
+      courierFee: COURIER_FEE,
+      paidAmount: 0,
+      paymentChannel: "",
+      courierNote: "",
     };
 
     lastSentOrder = { signature, time: now, order };
@@ -977,7 +968,7 @@
       if (phoneInput) phoneInput.value = "";
       if (addressInput) addressInput.value = "";
 
-      // 5) نعرض بيانات تحويل الشحن + زرار إرسال الإيصال على واتساب
+      // 5) نعرض بيانات تحويل الشحن (الأوردر محفوظ تلقائياً في لوحة الإدارة)
       openPayModal(finalOrder);
       if (savedOnline) showToast(`تم تسجيل الأوردر ${finalOrder.id}`, "success");
       else showToast(`النت قطع — الأوردر ${finalOrder.id} محفوظ وهيتسجل أول ما النت يرجع`, "info");

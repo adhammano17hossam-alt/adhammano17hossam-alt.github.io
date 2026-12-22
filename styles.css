@@ -2178,6 +2178,21 @@ html[dir="rtl"] .cart-drawer {
   font-weight: 600;
 }
 
+.pay-summary > .pay-total-row {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.pay-summary > .pay-total-row span {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pay-summary > .pay-total-row strong {
+  font-weight: 800;
+}
+
 .pay-note {
   margin: 0;
   color: var(--green);

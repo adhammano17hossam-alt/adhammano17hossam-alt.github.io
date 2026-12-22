@@ -6,6 +6,7 @@ import {
 
 const ORDERS_KEY = "kreezz_orders";
 const STEP_ORDER = ["جديد", "قيد التجهيز", "خرج للشحن", "تم التسليم"];
+const DEFAULT_SHIPPING_FEE = 60;
 
 const form = document.getElementById("trackForm");
 const idInput = document.getElementById("trackOrderId");
@@ -75,19 +76,27 @@ function renderResult(order) {
 
   const pill = document.getElementById("trackStatusPill");
   pill.textContent = status;
+  const failedStatus = status === "تعذر التسليم";
   pill.className =
     "track-status-pill" +
-    (status === "تم التسليم" ? " is-delivered" : status === "ملغي" ? " is-cancelled" : "");
+    (status === "تم التسليم"
+      ? " is-delivered"
+      : status === "ملغي" || failedStatus
+        ? " is-cancelled"
+        : "");
 
   const stepsEl = document.getElementById("trackSteps");
   const cancelledEl = document.getElementById("trackCancelled");
+  const failedEl = document.getElementById("trackFailed");
   if (status === "ملغي") {
     stepsEl.hidden = true;
     cancelledEl.hidden = false;
+    if (failedEl) failedEl.hidden = true;
   } else {
     stepsEl.hidden = false;
     cancelledEl.hidden = true;
-    const currentIndex = Math.max(0, STEP_ORDER.indexOf(status));
+    if (failedEl) failedEl.hidden = !failedStatus;
+    const currentIndex = failedStatus ? 2 : Math.max(0, STEP_ORDER.indexOf(status));
     stepsEl.querySelectorAll(".track-step").forEach((li, idx) => {
       li.classList.toggle("is-done", idx < currentIndex);
       li.classList.toggle("is-current", idx === currentIndex);
@@ -125,13 +134,18 @@ function renderResult(order) {
     document.getElementById("trackDiscount").textContent = `-${formatEgp(discount)}`;
   }
 
-  document.getElementById("trackTotal").textContent = formatEgp(order.total);
+  const shippingFee = Number(order.shippingFee ?? DEFAULT_SHIPPING_FEE) || 0;
+  const shippingEl = document.getElementById("trackShipping");
+  if (shippingEl) shippingEl.textContent = formatEgp(shippingFee);
+  document.getElementById("trackTotal").textContent = formatEgp(
+    Number(order.total || 0) + shippingFee
+  );
   const method = order.paymentMethod || "-";
   const transfer = order.transferStatus || "-";
   const isWalletShipping = method === "محفظة إلكترونية" && transfer !== "كاش عند الاستلام";
   document.getElementById("trackMeta").textContent = isWalletShipping
-    ? `الشحن: محفظة إلكترونية (${transfer === "تم التحويل" ? "تم تحويل الشحن" : "في انتظار تحويل الشحن"}) · ثمن المنتجات: كاش عند الاستلام`
-    : `طريقة الدفع: ${method} · حالة الدفع: ${transfer}`;
+    ? `الشحن: 60 جنيه على المحفظة الإلكترونية (${transfer === "تم التحويل" ? "تم تحويل الشحن" : "في انتظار تحويل الشحن"}) · ثمن المنتجات: كاش عند الاستلام`
+    : `طريقة الدفع: ${method} · حالة الدفع: ${transfer} · ثمن المنتجات: كاش عند الاستلام`;
 
   resultEl.hidden = false;
   resultEl.scrollIntoView({
