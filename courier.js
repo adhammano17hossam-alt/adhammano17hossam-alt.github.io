@@ -11,8 +11,11 @@ import {
   isMissingTableError,
 } from "./supabase-client.js";
 
-const DELIVERY_STATUSES = ["خرج للشحن", "تم التسليم", "تعذر التسليم"];
+const READY_STATUSES = ["جديد", "قيد التجهيز"];
+const DELIVERY_STATUSES = [...READY_STATUSES, "خرج للشحن", "تم التسليم", "تعذر التسليم"];
 const STATUS_LABELS = {
+  "جديد": "جديد — جاهز للاستلام",
+  "قيد التجهيز": "قيد التجهيز — جاهز للاستلام",
   "خرج للشحن": "معايا — خرج للشحن",
   "تم التسليم": "تم التسليم",
   "تعذر التسليم": "تعذر التسليم",
@@ -20,12 +23,19 @@ const STATUS_LABELS = {
 const CHANNELS = ["", "كاش", "محفظة إلكترونية"];
 const COURIER_FEE_DEFAULT = 60;
 const SHIPPING_FEE_DEFAULT = 60;
-const DELIVERY_SORT = { "خرج للشحن": 0, "تعذر التسليم": 1, "تم التسليم": 2 };
+const DELIVERY_SORT = {
+  "جديد": 0,
+  "قيد التجهيز": 1,
+  "خرج للشحن": 2,
+  "تعذر التسليم": 3,
+  "تم التسليم": 4,
+};
 
 let orders = [];
 let currentUser = null;
 let activeFilter = "all";
 let noticeTimer = null;
+let isLoadingOrders = false;
 
 /* --------------------------------- Helpers -------------------------------- */
 
@@ -89,11 +99,13 @@ function getDeliveryDurationMs(order) {
 function statusClass(status) {
   if (status === "تم التسليم") return "is-delivered";
   if (status === "تعذر التسليم") return "is-failed";
+  if (READY_STATUSES.includes(status)) return "is-ready";
   return "is-pending";
 }
 
 function computeStats(list) {
   const delivered = list.filter((o) => o.orderStatus === "تم التسليم");
+  const ready = list.filter((o) => READY_STATUSES.includes(o.orderStatus));
   const pending = list.filter((o) => o.orderStatus === "خرج للشحن");
   const failed = list.filter((o) => o.orderStatus === "تعذر التسليم");
 
@@ -116,6 +128,7 @@ function computeStats(list) {
   return {
     total: list.length,
     deliveredCount: delivered.length,
+    readyCount: ready.length,
     pendingCount: pending.length,
     failedCount: failed.length,
     cash,
@@ -261,7 +274,7 @@ function mapUpdateError(err) {
   const msg = String(err?.message || "");
   if (/COURIER_UPDATE_FORBIDDEN/.test(msg)) return "التعديل ده مش مسموح للمندوب.";
   if (/COURIER_STATUS_FORBIDDEN/.test(msg)) {
-    return "حالة الأوردر دي مش قابلة للتغيير من حساب المندوب — تواصل مع الإدارة.";
+    return "الحالة دي مش مسموحة من حساب المندوب — اضغط تحديث وجرب تاني أو راجع الإدارة.";
   }
   if (/INVALID_PAID_AMOUNT/.test(msg)) return "المبلغ المدفوع غير صحيح.";
   if (isMissingColumnError(err) || isMissingTableError(err)) {
@@ -277,8 +290,23 @@ function mapUpdateError(err) {
   return "تعذر حفظ التحديث. جرب تاني.";
 }
 
-async function loadOrders() {
+function isEditingCard() {
+  const active = document.activeElement;
+  if (!active || typeof active.closest !== "function") return false;
+  if (!active.closest("#courierOrders")) return false;
+  return ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName);
+}
+
+function hasBusyCard() {
+  return !!document.querySelector("#courierOrders .courier-card.is-busy");
+}
+
+async function loadOrders({ silent = false } = {}) {
+  if (isLoadingOrders) return;
+  if (silent && (isEditingCard() || hasBusyCard())) return;
+
   const statusEl = document.getElementById("courierDbStatus");
+  isLoadingOrders = true;
   try {
     const remote = await dbFetchOrders();
     orders = sortOrders(
@@ -286,12 +314,18 @@ async function loadOrders() {
     );
     if (statusEl) statusEl.hidden = true;
   } catch (err) {
-    orders = [];
-    if (statusEl) {
-      statusEl.hidden = false;
-      statusEl.className = "db-status is-warning";
-      statusEl.textContent = mapLoadError(err);
+    if (silent && orders.length) {
+      // لو التحديث التلقائي فشل مؤقتاً نحتفظ بالبيانات المعروضة
+    } else {
+      orders = [];
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.className = "db-status is-warning";
+        statusEl.textContent = mapLoadError(err);
+      }
     }
+  } finally {
+    isLoadingOrders = false;
   }
   renderAll();
 }
@@ -310,6 +344,7 @@ function showNotice(text) {
 }
 
 function getFilteredOrders() {
+  if (activeFilter === "ready") return orders.filter((o) => READY_STATUSES.includes(o.orderStatus));
   if (activeFilter === "pending") return orders.filter((o) => o.orderStatus === "خرج للشحن");
   if (activeFilter === "delivered") return orders.filter((o) => o.orderStatus === "تم التسليم");
   if (activeFilter === "failed") return orders.filter((o) => o.orderStatus === "تعذر التسليم");
@@ -323,6 +358,7 @@ function renderStats(stats) {
   };
   setText("cStatDues", formatEgp(stats.dues));
   setText("cStatDelivered", String(stats.deliveredCount));
+  setText("cStatReady", String(stats.readyCount));
   setText("cStatPending", String(stats.pendingCount));
   setText("cStatFailed", String(stats.failedCount));
   setText("cStatCollected", formatEgp(stats.collected));
@@ -339,6 +375,7 @@ function renderFilterCounts(stats) {
     if (el) el.textContent = String(value);
   };
   setText("cCountAll", stats.total);
+  setText("cCountReady", stats.readyCount);
   setText("cCountPending", stats.pendingCount);
   setText("cCountDelivered", stats.deliveredCount);
   setText("cCountFailed", stats.failedCount);
@@ -354,6 +391,7 @@ function buildOrderCard(order) {
   const paid = Number(order.paidAmount || 0);
   const isDelivered = order.orderStatus === "تم التسليم";
   const isFailed = order.orderStatus === "تعذر التسليم";
+  const isReady = READY_STATUSES.includes(order.orderStatus);
   const itemsHtml = (order.items || [])
     .map(
       (i) =>
@@ -413,43 +451,58 @@ function buildOrderCard(order) {
           : ""
       }
 
-      <div class="courier-form">
-        <label class="field-inline">
-          المبلغ المدفوع (EGP)
-          <input type="number" class="courier-paid" min="0" max="${Number(order.total || 0)}" step="1" inputmode="decimal"
-            value="${paid > 0 ? paid : ""}" placeholder="${remaining}">
-        </label>
-        <button type="button" class="btn-mini courier-full-btn">دفع كامل المبلغ (${formatEgp(remaining)})</button>
+      ${
+        isReady
+          ? `<div class="courier-form courier-pickup">
+              <p class="courier-pickup-hint">الأوردر جاهز للاستلام. اضغط الزر أول ما تستلمه عشان حالته تتحول لـ "خرج للشحن" وتظهر مع الأوردرات اللي معاك.</p>
+              <div class="courier-actions">
+                <button type="button" class="btn-primary btn-inline courier-pickup-btn">استلمت الأوردر — خرج للشحن</button>
+              </div>
+              <p class="courier-error" role="alert"></p>
+            </div>`
+          : `<div class="courier-form">
+              <label class="field-inline">
+                المبلغ المدفوع (EGP)
+                <input type="number" class="courier-paid" min="0" max="${Number(order.total || 0)}" step="1" inputmode="decimal"
+                  value="${paid > 0 ? paid : ""}" placeholder="${remaining}">
+              </label>
+              <button type="button" class="btn-mini courier-full-btn">دفع كامل المبلغ (${formatEgp(remaining)})</button>
 
-        <label class="field-inline">
-          طريقة الدفع
-          <select class="courier-channel">${channelOptions}</select>
-        </label>
+              <label class="field-inline">
+                طريقة الدفع
+                <select class="courier-channel">${channelOptions}</select>
+              </label>
 
-        <label class="field-inline courier-note-field">
-          ملاحظة للمندوب (اختياري)
-          <input type="text" class="courier-note" maxlength="500" value="${escapeHtml(order.courierNote || "")}"
-            placeholder="مثلاً: العميل طلب إعادة المحاولة بكرة">
-        </label>
+              <label class="field-inline courier-note-field">
+                ملاحظة للمندوب (اختياري)
+                <input type="text" class="courier-note" maxlength="500" value="${escapeHtml(order.courierNote || "")}"
+                  placeholder="مثلاً: العميل طلب إعادة المحاولة بكرة">
+              </label>
 
-        <p class="courier-error" role="alert"></p>
+              <p class="courier-error" role="alert"></p>
 
-        <div class="courier-actions">
-          ${
-            !isDelivered
-              ? `<button type="button" class="btn-primary btn-inline courier-deliver-btn">تم التسليم</button>`
-              : ""
-          }
-          ${
-            !isDelivered
-              ? `<button type="button" class="btn-outline-danger courier-fail-btn">${
-                  isFailed ? "تأكيد تعذر التسليم" : "تعذر التسليم"
-                }</button>`
-              : ""
-          }
-          <button type="button" class="btn-ghost courier-save-btn">حفظ التحصيل / الملاحظة</button>
-        </div>
-      </div>
+              <div class="courier-actions">
+                ${
+                  isFailed
+                    ? `<button type="button" class="btn-primary btn-inline courier-pickup-btn">معايا تاني — خرج للشحن</button>`
+                    : ""
+                }
+                ${
+                  !isDelivered
+                    ? `<button type="button" class="btn-primary btn-inline courier-deliver-btn">تم التسليم</button>`
+                    : ""
+                }
+                ${
+                  !isDelivered
+                    ? `<button type="button" class="btn-outline-danger courier-fail-btn">${
+                        isFailed ? "تأكيد تعذر التسليم" : "تعذر التسليم"
+                      }</button>`
+                    : ""
+                }
+                <button type="button" class="btn-ghost courier-save-btn">حفظ التحصيل / الملاحظة</button>
+              </div>
+            </div>`
+      }
     </article>
   `;
 }
@@ -544,6 +597,25 @@ async function handleCardAction(card, nextStatus) {
   }
 }
 
+async function handlePickup(card) {
+  const id = card.dataset.orderId;
+  const order = orders.find((o) => o.id === id);
+  if (!order) return;
+
+  const errorEl = card.querySelector(".courier-error");
+  if (errorEl) errorEl.textContent = "";
+
+  setCardBusy(card, true);
+  try {
+    await dbUpdateOrder(id, { orderStatus: "خرج للشحن" });
+    await loadOrders();
+    showNotice(`تم استلام الأوردر ${id} — حالته الآن "خرج للشحن".`);
+  } catch (err) {
+    setCardBusy(card, false);
+    if (errorEl) errorEl.textContent = mapUpdateError(err);
+  }
+}
+
 function handleListClick(e) {
   const btn = e.target.closest("button");
   if (!btn) return;
@@ -553,6 +625,10 @@ function handleListClick(e) {
   const order = orders.find((o) => o.id === orderId);
   if (!order) return;
 
+  if (btn.classList.contains("courier-pickup-btn")) {
+    handlePickup(card);
+    return;
+  }
   if (btn.classList.contains("courier-full-btn")) {
     const paidInput = card.querySelector(".courier-paid");
     const channelSelect = card.querySelector(".courier-channel");
@@ -606,6 +682,19 @@ function init() {
 
   updateClock();
   window.setInterval(updateClock, 1000);
+
+  // تحديث تلقائي كل 15 ثانية عشان الأوردرات الجديدة تظهر للمندوب فوراً
+  window.setInterval(() => {
+    if (document.hidden || !currentUser) return;
+    loadOrders({ silent: true });
+  }, 15000);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && currentUser) loadOrders({ silent: true });
+  });
+  window.addEventListener("focus", () => {
+    if (currentUser) loadOrders({ silent: true });
+  });
 
   supabase.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") window.setTimeout(() => syncAuthView(), 0);

@@ -62,6 +62,10 @@
           <strong id="cStatDues">0 EGP</strong>
         </article>
         <article class="stat-card">
+          <span>جاهز للاستلام (جديد)</span>
+          <strong id="cStatReady">0</strong>
+        </article>
+        <article class="stat-card">
           <span>أوردرات تم تسليمها</span>
           <strong id="cStatDelivered">0</strong>
         </article>
@@ -104,6 +108,9 @@
           <button type="button" class="view-tab is-active" data-cfilter="all" aria-pressed="true">
             الكل <span class="tab-count" id="cCountAll">0</span>
           </button>
+          <button type="button" class="view-tab" data-cfilter="ready" aria-pressed="false">
+            جاهز للاستلام <span class="tab-count" id="cCountReady">0</span>
+          </button>
           <button type="button" class="view-tab" data-cfilter="pending" aria-pressed="false">
             معايا <span class="tab-count" id="cCountPending">0</span>
           </button>
@@ -114,11 +121,11 @@
             تعذر التسليم <span class="tab-count" id="cCountFailed">0</span>
           </button>
         </div>
-        <p class="courier-note">سجّل المبلغ المحصّل وطريقته (كاش / محفظة إلكترونية) بعد كل أوردر. حساب التوصيل 60 جنيه لكل أوردر يتم تسليمه بنجاح.</p>
+        <p class="courier-note">أي أوردر جديد بيظهر هنا فوراً وهو جاهز للاستلام. أول ما تستلمه اضغط "استلمت الأوردر — خرج للشحن". بعدها سجّل المبلغ المحصّل وطريقته (كاش / محفظة إلكترونية). حساب التوصيل 60 جنيه لكل أوردر يتم تسليمه بنجاح. الصفحة بتحدّث نفسها تلقائياً.</p>
       </section>
 
       <section id="courierOrders" class="courier-list" aria-live="polite"></section>
-      <p id="courierEmpty" class="empty-state table-card" hidden>مفيش أوردرات في المرحلة دي حالياً.</p>
+      <p id="courierEmpty" class="empty-state table-card" hidden>مفيش أوردرات في المرحلة دي حالياً — أي أوردر جديد هيظهر هنا تلقائياً.</p>
     </main>
   </div>
 

@@ -24,8 +24,11 @@ const LOGS_KEY = "kreezz_admin_logs";
 const ORDER_STATUSES = ["جديد", "قيد التجهيز", "خرج للشحن", "تم التسليم", "تعذر التسليم", "ملغي"];
 const TRANSFER_STATUSES = ["لم يحوّل", "تم التحويل", "كاش عند الاستلام"];
 const PAYMENT_CHANNELS = ["", "كاش", "محفظة إلكترونية"];
-const DELIVERY_STATUSES = ["خرج للشحن", "تم التسليم", "تعذر التسليم"];
+const READY_STATUSES = ["جديد", "قيد التجهيز"];
+const DELIVERY_STATUSES = [...READY_STATUSES, "خرج للشحن", "تم التسليم", "تعذر التسليم"];
 const DELIVERY_STATUS_LABELS = {
+  "جديد": "جاهز للمندوب",
+  "قيد التجهيز": "جاهز للمندوب",
   "خرج للشحن": "مع المندوب",
   "تم التسليم": "تم التسليم",
   "تعذر التسليم": "تعذر التسليم",
@@ -135,6 +138,7 @@ function getShippingFee(order) {
 function deliveryStatusClass(status) {
   if (status === "تم التسليم") return "is-delivered";
   if (status === "تعذر التسليم") return "is-failed";
+  if (READY_STATUSES.includes(status)) return "is-ready";
   return "is-pending";
 }
 
@@ -906,6 +910,7 @@ function renderOrders() {
 
 function renderDelivery() {
   const deliveryOrders = ordersCache.filter((o) => DELIVERY_STATUSES.includes(o.orderStatus));
+  const ready = deliveryOrders.filter((o) => READY_STATUSES.includes(o.orderStatus));
   const delivered = deliveryOrders.filter((o) => o.orderStatus === "تم التسليم");
   const pending = deliveryOrders.filter((o) => o.orderStatus === "خرج للشحن");
   const failed = deliveryOrders.filter((o) => o.orderStatus === "تعذر التسليم");
@@ -930,6 +935,7 @@ function renderDelivery() {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
   };
+  setText("delivReady", String(ready.length));
   setText("delivPending", String(pending.length));
   setText("delivDelivered", String(delivered.length));
   setText("delivFailed", String(failed.length));

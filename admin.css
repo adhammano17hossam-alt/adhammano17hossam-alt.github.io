@@ -160,6 +160,7 @@ button, select, input { font-family: inherit; }
 .status-pill.is-pending { background: #fff4e5; color: #9a5b00; border: 1px solid rgba(154, 91, 0, 0.2); }
 .status-pill.is-delivered { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0, 109, 53, 0.25); }
 .status-pill.is-failed { background: var(--cherry-soft); color: var(--cherry); border: 1px solid rgba(122, 14, 38, 0.25); }
+.status-pill.is-ready { background: #eef2ff; color: #3730a3; border: 1px solid rgba(55, 48, 163, 0.2); }
 .channel-pill { display: inline-block; padding: 3px 9px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 11px; font-weight: 800; white-space: nowrap; }
 .courier-note-cell { min-width: 150px; max-width: 240px; color: var(--muted); font-size: 12px; white-space: pre-wrap; }
 .delivery-table { min-width: 1200px; }
@@ -189,6 +190,8 @@ button, select, input { font-family: inherit; }
 .courier-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
 .courier-actions .btn-primary { margin-top: 0; padding: 10px 16px; font-size: 13px; }
 .courier-actions .btn-ghost, .courier-actions .btn-outline-danger { padding: 10px 14px; font-size: 13px; }
+.courier-pickup-hint { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.8; color: var(--muted); font-weight: 700; }
+.courier-pickup .courier-actions { padding-top: 0; }
 .courier-error { grid-column: 1 / -1; min-height: 18px; margin: 0; color: var(--cherry); font-size: 12px; font-weight: 800; }
 .courier-error:empty { display: none; }
 .courier-card.is-busy { opacity: 0.7; pointer-events: none; }
