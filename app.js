@@ -918,22 +918,26 @@
       return;
     }
 
+    // 1) التحقق من إن العميل مش روبوت (Cloudflare Turnstile)
+    let token = "";
+    if (isTurnstileEnabled()) {
+      token = turnstileToken;
+      if (!token) {
+        if (turnstileWidgetId === null || !window.turnstile) {
+          showToast("التحقق الأمني لسه بيحمّل — استنى ثانية وجرّب تاني.", "error");
+        } else {
+          resetTurnstile();
+          showToast("علّم على مربع \"التحقق من أنك إنسان\" فوق زرار التأكيد، وبعدها اضغط تأكيد الأوردر تاني.", "error");
+        }
+        return;
+      }
+      turnstileToken = "";
+    }
+
     orderSubmitting = true;
     renderCart();
 
     try {
-      // 1) التحقق من إن العميل مش روبوت (Cloudflare Turnstile)
-      let token = "";
-      if (isTurnstileEnabled()) {
-        token = turnstileToken || (await waitForTurnstileToken());
-        if (!token) {
-          showToast("كمّل التحقق إنك مش روبوت الأول.", "error");
-          resetTurnstile();
-          return;
-        }
-        turnstileToken = "";
-      }
-
       const { subtotal, total } = getTotals();
       const order = buildOrder({ name, phone, address, subtotal, total });
 
