@@ -729,8 +729,17 @@
       String(now.getFullYear()).slice(2) +
       String(now.getMonth() + 1).padStart(2, "0") +
       String(now.getDate()).padStart(2, "0");
-    const stamp = now.getTime().toString(36).slice(-4).toUpperCase();
-    const rand = Math.random().toString(36).slice(2, 5).toUpperCase().padEnd(3, "0");
+    const stamp = now.getTime().toString(36).slice(-4).toUpperCase().padStart(4, "0");
+    // 8 حروف/أرقام عشوائية آمنة (Crypto) بدل 3 عشوائيين ضعفاء
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = new Uint8Array(8);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    let rand = "";
+    for (let i = 0; i < bytes.length; i++) rand += alphabet[bytes[i] % alphabet.length];
     return `KZ-${ymd}-${stamp}${rand}`;
   }
 
@@ -880,6 +889,9 @@
     }
     if (code === "PRODUCT_UNAVAILABLE" || code === "INVALID_SIZE") {
       return "في منتج في السلة مش متاح دلوقتي — حدّث الصفحة وجرّب تاني.";
+    }
+    if (code === "OUT_OF_STOCK") {
+      return "الكمية المطلوبة من أحد المنتجات مش متاحة — قلّل الكمية أو اختار منتج تاني.";
     }
     if (typeof code === "string" && code.startsWith("INVALID_ORDER")) {
       return "راجع الكمية والبيانات وجرّب تاني.";

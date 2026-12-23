@@ -277,6 +277,12 @@ function mapUpdateError(err) {
     return "الحالة دي مش مسموحة من حساب المندوب — اضغط تحديث وجرب تاني أو راجع الإدارة.";
   }
   if (/INVALID_PAID_AMOUNT/.test(msg)) return "المبلغ المدفوع غير صحيح.";
+  if (/COURIER_DELIVERED_LOCKED/.test(msg)) {
+    return "الأوردر ده اتسلّم خلاص وبيانات التحصيل مقفولة — التعديل من لوحة الإدارة فقط.";
+  }
+  if (/COURIER_PAYMENT_REQUIRED/.test(msg)) {
+    return "لازم تحدد المبلغ المدفوع وطريقة الدفع قبل تسجيل التسليم.";
+  }
   if (isMissingColumnError(err) || isMissingTableError(err)) {
     return "قاعدة البيانات محتاجة ترقية — شغّل ملف supabase/schema.sql من SQL Editor الأول.";
   }
@@ -452,7 +458,16 @@ function buildOrderCard(order) {
       }
 
       ${
-        isReady
+        isDelivered
+          ? `<div class="courier-form">
+              <p class="courier-pickup-hint">الأوردر ده اتسلّم وبيانات التحصيل مقفولة — أي تعديل من لوحة الإدارة فقط.</p>
+              ${
+                order.courierNote
+                  ? `<p class="courier-pickup-hint">ملاحظة: ${escapeHtml(order.courierNote)}</p>`
+                  : ""
+              }
+            </div>`
+          : isReady
           ? `<div class="courier-form courier-pickup">
               <p class="courier-pickup-hint">الأوردر جاهز للاستلام. اضغط الزر أول ما تستلمه عشان حالته تتحول لـ "خرج للشحن" وتظهر مع الأوردرات اللي معاك.</p>
               <div class="courier-actions">
@@ -564,6 +579,17 @@ async function handleCardAction(card, nextStatus) {
   if (paid > total) {
     if (errorEl) errorEl.textContent = `المدفوع أكبر من إجمالي الأوردر (${formatEgp(total)}).`;
     return;
+  }
+
+  if (nextStatus === "تم التسليم") {
+    if (total > 0 && paid <= 0) {
+      if (errorEl) errorEl.textContent = "لازم تسجل المبلغ المدفوع قبل ما تأكد التسليم.";
+      return;
+    }
+    if (!channel) {
+      if (errorEl) errorEl.textContent = "اختار طريقة الدفع قبل تسجيل التسليم.";
+      return;
+    }
   }
 
   if (paid > 0 && !channel) {

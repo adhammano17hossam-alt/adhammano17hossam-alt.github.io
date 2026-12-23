@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://*.supabase.co https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'">
   <title>KREEZZ — Heavyweight Streetwear | Drop 01 Live</title>
   <meta name="description" content="KREEZZ — heavyweight streetwear from Egypt. Limited Drop 01: boxy tees and hoodies built to last. Pay shipping via e-wallet, the rest cash on delivery, shipping all over Egypt.">
   <meta name="theme-color" content="#070709">
@@ -28,20 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cairo:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    (function () {
-      try {
-        var theme = JSON.parse(localStorage.getItem("kreezz_theme_v1"));
-        if (theme === "light") document.documentElement.dataset.theme = "light";
-        var seen = sessionStorage.getItem("kreezz_intro_seen") === "1";
-        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!seen && !reduce) document.documentElement.classList.add("has-intro");
-        document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(function (m) {
-          m.setAttribute("content", new URL(m.getAttribute("content"), location.href).href);
-        });
-      } catch (e) {}
-    })();
-  </script>
+  <script src="./theme-init.js"></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>

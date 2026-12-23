@@ -1093,7 +1093,12 @@ function exportCsv() {
     "Remaining (EGP)", "Payment Channel", "Shipped At", "Delivered At",
     "Delivery Duration (min)", "Courier Note",
   ];
-  const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+  // حماية من CSV Formula Injection لو عميل كتب اسم/عنوان/ملاحظة تبدأ بـ = + - @
+  const neutralizeCsv = (val) => {
+    const str = String(val ?? "");
+    return /^(?:\s*[=+\-@]|[\t\r])/.test(str) ? `'${str}` : str;
+  };
+  const escapeCsv = (val) => `"${neutralizeCsv(val).replace(/"/g, '""')}"`;
 
   const csvLines = [
     headers.map(escapeCsv).join(","),
