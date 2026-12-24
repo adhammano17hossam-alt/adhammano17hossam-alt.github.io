@@ -305,11 +305,12 @@ export async function dbCreateOrder(order) {
 
 // إنشاء أوردر من المتجر عن طريق Edge Function (Turnstile + تحقق على السيرفر)
 export class OrderApiError extends Error {
-  constructor(code, status = 0) {
+  constructor(code, status = 0, retryAfter = 0) {
     super(code);
     this.name = "OrderApiError";
     this.code = code;
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -341,7 +342,8 @@ export async function dbSubmitOrder(order, turnstileToken) {
   if (res.ok && data?.ok) return data.order || order;
 
   const code = typeof data?.error === "string" && data.error ? data.error : `HTTP_${res.status}`;
-  throw new OrderApiError(code, res.status);
+  const retryAfter = Math.max(0, Math.ceil(Number(data?.retryAfter) || 0));
+  throw new OrderApiError(code, res.status, retryAfter);
 }
 
 // تعديل حقول أوردر (للأدمن فقط) — يرجع true لو اتعدّل فعلاً

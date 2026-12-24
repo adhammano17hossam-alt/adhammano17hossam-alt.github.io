@@ -806,6 +806,8 @@
           const code = String(err?.code || "");
           const temporary =
             code === "NETWORK_ERROR" ||
+            code === "RATE_LIMITED" ||
+            code === "RATE_LIMIT_UNAVAILABLE" ||
             code === "TURNSTILE_REQUIRED" ||
             code === "TURNSTILE_FAILED" ||
             code === "TURNSTILE_UNAVAILABLE" ||
@@ -883,7 +885,19 @@
     return order;
   }
 
+  function rateLimitMessage(retryAfter) {
+    const seconds = Math.max(1, Number(retryAfter) || 60);
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return `عملت أوردرات كتير في وقت قصير — استنى حوالي ${minutes} دقيقة وجرّب تاني.`;
+  }
+
   function orderErrorMessage(code) {
+    if (code === "RATE_LIMITED") {
+      return "عملت أوردرات كتير في وقت قصير — استنى شوية وجرّب تاني.";
+    }
+    if (code === "RATE_LIMIT_UNAVAILABLE") {
+      return "مش قدرنا نسجّل الأوردر دلوقتي — جرّب تاني بعد شوية.";
+    }
     if (code === "TURNSTILE_REQUIRED" || code === "TURNSTILE_FAILED" || code === "TURNSTILE_UNAVAILABLE") {
       return "التحقق إنك مش روبوت فشل — جرّب تاني.";
     }
@@ -961,7 +975,11 @@
       } catch (err) {
         if (err?.code !== "NETWORK_ERROR") {
           resetTurnstile();
-          showToast(orderErrorMessage(err?.code), "error");
+          if (err?.code === "RATE_LIMITED") {
+            showToast(rateLimitMessage(err?.retryAfter), "error");
+          } else {
+            showToast(orderErrorMessage(err?.code), "error");
+          }
           return;
         }
       }
