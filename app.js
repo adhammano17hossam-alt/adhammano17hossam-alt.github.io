@@ -1263,6 +1263,23 @@
     window.setTimeout(closeIntro, 2800); // fallback if load event is delayed
   }
 
+  // ✨ حلقة الوصل مع مساعدة الستايل "كريزة" (kreezz-bot.js)
+  window.KreezzStore = {
+    getProducts() {
+      return Object.values(PRODUCTS).map((p) => ({ ...p, sizes: [...p.sizes] }));
+    },
+    addToCart(id, size) {
+      const product = addItemToCart(id, size);
+      if (product) showToast(`تمت إضافة ${product.title} (${size}) للسلة 🍒`, "success");
+      return product
+        ? { id: product.id, title: product.title, price: product.price, stock: product.stock }
+        : null;
+    },
+    openCart,
+    openSizeGuide,
+    showToast,
+  };
+
   renderCart();
   // نجيب المنتجات من Supabase في الخلفية — لو فشل نكمل بكروت index.html
   loadRemoteProducts();
