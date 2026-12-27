@@ -28,20 +28,152 @@
     "beige-graphic-tee": {
       type: "tee", color: "beige",
       tags: ["street", "casual", "summer", "light", "graphic"],
+      aliases: ["جرافيك", "الجرافيك", "بيج", "البيج", "جرافيتي", "graphic"],
       descAr: "تيشيرت بيج بجرافيك ستريت — قصة Boxy أوفرسايز وخامة قطن تقيل.",
     },
     "cream-baroque-tee": {
       type: "tee", color: "cream",
       tags: ["clean", "casual", "summer", "light", "classic"],
+      aliases: ["باروك", "الباروك", "باروكي", "كريمي", "الكريمي", "baroque"],
       descAr: "تيشيرت كريمي بنقشة باروك ناعمة — قصة Boxy أوفرسايز وشكل شيك وهادي.",
     },
     "black-calligraphy-hoodie": {
       type: "hoodie", color: "black",
       tags: ["street", "winter", "heavy", "warm", "casual", "limited"],
+      aliases: ["كاليجرافي", "الكاليجرافي", "كاليجرافى", "كوليجن", "بلاك", "calligraphy"],
       descAr: "هودي أسود بكاليجرافي — خامة فليس تقيلة وقصة Relaxed، قطعة Statement.",
     },
   };
   const DEFAULT_CHIPS = ["رشحلي لوك 🍒", "عندكم إيه؟", "الشحن بكام؟", "المقاسات إيه؟"];
+
+  /* ------------------------------ Smart language helpers ------------------------------ */
+
+  const AR_PREFIX = "(?:ب|لل|ل|و|ف)?(?:ال)?";
+  const STYLE_AR = { winter: "الشتوي", summer: "الصيفي", street: "الستريت", clean: "الهادوي", casual: "الكاجوال" };
+  const COLOR_WORDS = {
+    black: ["اسود", "سوده", "سودا", "سوداء", "بلاك", "black", "غامق", "دارك", "dark"],
+    beige: ["بيج", "بيجي", "بيجاوي", "beige", "sand", "رملي", "رمل"],
+    cream: ["كريمي", "كريم", "اوف وايت", "اوفوايت", "offwhite", "off white", "ابيض", "بيضا", "بيضه", "white", "cream", "creamy"],
+    light: ["فاتح", "فاتحه", "لايت", "light"],
+    red: ["احمر", "حمرا", "حمره", "حمراء", "red"],
+    blue: ["ازرق", "زرقا", "زرقاء", "كحلي", "لبني", "blue", "navy"],
+    green: ["اخضر", "خضرا", "خضراء", "green"],
+    yellow: ["اصفر", "صفرا", "صفراء", "yellow"],
+    pink: ["وردي", "بمبي", "بينك", "روزي", "pink"],
+    brown: ["بني", "brown"],
+    gray: ["رمادي", "رصاصي", "gray", "grey"],
+    purple: ["بنفسجي", "موف", "purple"],
+    orange: ["برتقالي", "orange"],
+  };
+  const SUPPORTED_COLORS = new Set(["black", "beige", "cream", "light"]);
+  const TYPE_WORDS = {
+    hoodie: ["هودي", "هوديز", "هوديات", "سويت", "سويتشيرت", "سويت شيرت", "جاكت", "جاكيت", "بلوفر", "كارديجان", "hoodie", "hoodies", "hood", "sweatshirt"],
+    tee: ["تيشيرت", "تيشيرتات", "تيشرت", "تيشرتات", "تي شيرت", "تي شيرتات", "تشيرت", "فانله", "فنله", "توب", "قميص", "tee", "tees", "t shirt", "tshirt"],
+  };
+  const STYLE_WORDS = {
+    winter: ["شتا", "شتاء", "شتوي", "شتويه", "شتوية", "برد", "بردان", "برده", "دفا", "دفي", "دفايه", "سخن", "تقيل", "تقيله", "هيفي", "heavy", "winter", "warm", "thick"],
+    summer: ["صيف", "صيفي", "صيفيه", "حر", "حراره", "خفيف", "خفيفه", "لايت", "light", "summer"],
+    street: ["ستريت", "street", "شارع", "جرافيك", "جراف", "جرافيتي", "print", "جامد", "ملفت", "loud", "طبعات", "هيبستير"],
+    clean: ["هادي", "هاديه", "بسيط", "بسيطه", "ناعم", "ناعمه", "كلاسيك", "كلاسيكي", "clean", "minimal", "ساده", "رايق", "رايكه", "شيك", "انيق", "انيقه", "smart"],
+    casual: ["خروجه", "خروج", "كاجوال", "يومي", "يوميه", "مشوار", "جامعه", "كليه", "شغل", "خارج", "casual", "everyday", "daily", "outing"],
+  };
+  const STYLE_PHRASES = {
+    street: [/(^|\s)(?:هيب\s*هوب|hip\s*hop|high\s*street)(?=\s|$)/],
+  };
+  const PRODUCT_ALIASES = [
+    { id: "black-calligraphy-hoodie", re: /(كاليجرافي|كاليجرافى|كالجرافي|كوليجن|كاليكرافي|كليجرافى|calligraphy)/, type: "hoodie", color: "black", style: "street" },
+    { id: "cream-baroque-tee", re: /(باروك|باروكي|بروك|الباروك|baroque)/, type: "tee", color: "cream", style: "clean" },
+    { id: "beige-graphic-tee", re: /(جرافيك|جرافك|جرافيتي|الجرافيك|graphic)/, type: "tee", color: "beige", style: "street" },
+  ];
+
+  const escapeReg = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function wordsSource(words) {
+    return words.slice().sort((a, b) => b.length - a.length)
+      .map((w) => escapeReg(w).replace(/\\ /g, "\\s+")).join("|");
+  }
+  const BOUND_END = "(?=\\s|$|[،,.!؟?])";
+  const COLOR_RES = Object.fromEntries(Object.entries(COLOR_WORDS).map(([key, words]) => {
+    const src = wordsSource(words);
+    return [key, { re: new RegExp(`(^|\\s)${AR_PREFIX}(?:${src})${BOUND_END}`, "i"), exact: new RegExp(`^${AR_PREFIX}(?:${src})$`, "i") }];
+  }));
+  const TYPE_RES = Object.fromEntries(Object.entries(TYPE_WORDS).map(([key, words]) => {
+    const src = wordsSource(words);
+    return [key, { re: new RegExp(`(^|\\s)${AR_PREFIX}(?:${src})${BOUND_END}`, "i"), exact: new RegExp(`^${AR_PREFIX}(?:${src})$`, "i") }];
+  }));
+  const STYLE_RES = Object.fromEntries(Object.entries(STYLE_WORDS).map(([key, words]) => {
+    const src = wordsSource(words);
+    return [key, { re: new RegExp(`(^|\\s)${AR_PREFIX}(?:${src})${BOUND_END}`, "i"), exact: new RegExp(`^${AR_PREFIX}(?:${src})$`, "i") }];
+  }));
+
+  function matchColorToken(word) {
+    for (const [key, cfg] of Object.entries(COLOR_RES)) if (cfg.exact.test(word)) return key;
+    return null;
+  }
+  function matchTypeToken(word) {
+    for (const [key, cfg] of Object.entries(TYPE_RES)) if (cfg.exact.test(word)) return key;
+    return null;
+  }
+  function matchStyleToken(word) {
+    for (const [key, cfg] of Object.entries(STYLE_RES)) if (cfg.exact.test(word)) return key;
+    return null;
+  }
+  function extractNegations(s) {
+    const neg = { types: [], colors: [], styles: [] };
+    const spans = [];
+    const skip = new Set([
+      "عايز", "عاوزه", "عاوز", "عاوزة", "حابب", "حابه", "بحب", "بفضل",
+      "البس", "لبس", "اجيب", "اشتري", "اطلب", "لون", "حاجه", "قطعه",
+      "ستايل", "من", "في", "اي", "ده", "دي", "دا", "الف", "و",
+    ]);
+    const negRe = /(?:^|\s)(?:مش|ما|مو|بلاش|بدون|من\s+غير)(?=\s|$)/g;
+    let m;
+    while ((m = negRe.exec(s))) {
+      let pos = m.index + m[0].length;
+      for (let k = 0; k < 4; k++) {
+        const rest = s.slice(pos);
+        const wm = rest.match(/^\s*([\u0621-\u064Aa-z]+)/);
+        if (!wm) break;
+        const word = wm[1];
+        const start = pos + wm[0].length - word.length;
+        const after = pos + wm[0].length;
+        if (skip.has(word)) { pos = after; continue; }
+        const c = matchColorToken(word);
+        const ty = matchTypeToken(word);
+        const st = matchStyleToken(word);
+        if (!c && !ty && !st) break;
+        if (c && !neg.colors.includes(c)) neg.colors.push(c);
+        if (ty && !neg.types.includes(ty)) neg.types.push(ty);
+        if (st && !neg.styles.includes(st)) neg.styles.push(st);
+        spans.push([start, after]);
+        break;
+      }
+      if (pos > negRe.lastIndex) negRe.lastIndex = pos;
+    }
+    let sp = s;
+    for (let i = spans.length - 1; i >= 0; i--) {
+      sp = sp.slice(0, spans[i][0]) + " " + sp.slice(spans[i][1]);
+    }
+    return { neg, sp: sp.replace(/\s+/g, " ").trim() };
+  }
+  function parseBody(s) {
+    const hM = s.match(/(?:طولي|الطول|height)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})/) || s.match(/(\d{2,3})\s*(?:سم|cm)/);
+    const wM = s.match(/(?:وزني|الوزن|weight)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})/) || s.match(/(\d{2,3})\s*(?:كيلو|كجم|كيلوجرام|kg)/);
+    const h = hM ? Number(hM[1]) : null;
+    const w = wM ? Number(wM[1]) : null;
+    const height = h && h >= 140 && h <= 215 ? h : null;
+    const weight = w && w >= 40 && w <= 180 ? w : null;
+    if (!height && !weight) return null;
+    return { height, weight };
+  }
+  function sizeFromBody(body) {
+    if (!body) return null;
+    const h = Number(body.height) || 0;
+    const w = Number(body.weight) || 0;
+    if (!h && !w) return null;
+    if ((h && h >= 183) || (w && w >= 92)) return "XL";
+    if ((h && h >= 172) || (w && w >= 76)) return "L";
+    return "M";
+  }
 
   /* ------------------------------ Cherry mascot ------------------------------ */
 
@@ -146,9 +278,10 @@
   }
 
   const state = {
-    type: null, color: null, styles: [], budget: null,
-    cheap: false, premium: false, combo: false,
+    type: null, color: null, styles: [], budget: null, budgetMin: null,
+    cheap: false, premium: false, combo: false, productId: null,
     size: null, sizeUnsupported: null, unsupportedColor: null,
+    negTypes: [], negColors: [], negStyles: [],
     exclude: new Set(), lastIds: [],
   };
 
@@ -157,12 +290,17 @@
     state.color = null;
     state.styles = [];
     state.budget = null;
+    state.budgetMin = null;
     state.cheap = false;
     state.premium = false;
     state.combo = false;
+    state.productId = null;
     state.size = null;
     state.sizeUnsupported = null;
     state.unsupportedColor = null;
+    state.negTypes = [];
+    state.negColors = [];
+    state.negStyles = [];
     state.exclude.clear();
     state.lastIds = [];
   }
@@ -182,42 +320,74 @@
 
   function parseIntent(rawText) {
     const s = norm(rawText);
+    const negInfo = extractNegations(s);
+    const ps = negInfo.sp;
     const q = {
-      s, type: null, color: null, styles: [], budget: null,
-      size: null, sizeUnsupported: null, unsupportedColor: null,
-      combo: false, cheap: false, premium: false, surprise: false,
-      reset: false, exclude: false, clearBudget: false, add: false,
-      greeting: false, thanks: false,
+      s, type: null, types: [], color: null, colors: [], styles: [],
+      budget: null, budgetMin: null,
+      size: null, sizeUnsupported: null, sizeFromBody: false, body: null,
+      unsupportedColor: null, unsupportedColors: [],
+      combo: false, single: false, cheap: false, premium: false,
+      surprise: false, reset: false, exclude: false, clearBudget: false,
+      add: false, greeting: false, thanks: false, wants: false,
+      productId: null, productIds: [],
+      neg: negInfo.neg,
+      compare: false, why: false, priceAsk: false, colorsAsk: false,
+      fabricAsk: false, sizeQuestion: false,
+      track: false, returns: false, shipping: false, payment: false,
+      contact: false, ordering: false, fabric: false, promo: false,
+      identity: false, catalog: false, design: false,
     };
 
-    if (/(من الاول|من جديد|ابدا من جديد|انسى|انسي|غير رايي|reset|start over)/.test(s)) q.reset = true;
-    if (/(السلام عليكم|سلام عليكم|سلامو عليكم)/.test(s) ||
-      /(^|\s)(سلام|سلامو|اهلا|اهلين|مرحبا|هاي|هلو|صباح|مساء|hello|hi|hey|ازيك|ازيكم|عامل ايه|اخبارك)(\s|$)/.test(s)) q.greeting = true;
-    if (/(شكرا|شكرًا|تسلم|ميرسي|thanks|thank you|thx|جميل جدا)/.test(s)) q.thanks = true;
+    if (/(من الاول|من جديد|ابدا من جديد|انسى|انسي|غير رايي|reset|start over)/.test(ps)) q.reset = true;
+    if (/(السلام عليكم|سلام عليكم|سلامو عليكم)/.test(ps) ||
+      /(^|\s)(سلام|سلامو|اهلا|اهلين|مرحبا|هاي|هلو|صباح|مساء|hello|hi|hey|ازيك|ازيكم|عامل ايه|اخبارك)(?=\s|$|[،,.!؟?])/.test(ps)) q.greeting = true;
+    if (/(شكرا|شكرًا|تسلم|ميرسي|thanks|thank you|thx|جميل جدا)/.test(ps)) q.thanks = true;
 
-    q.add = /(^|\s)(اضف|ضيف|ضيفه|اضيفه|اضفه|اضفها|هاته|هاتيه|هاتها|اطلبه|اطلبها|حطه|حطيه|خده|خديها|add)(\s|$)/.test(s) ||
-      /(اضيفه للسله|ضيفه للسله|add to cart|add it)/.test(s);
-    q.surprise = /(فاجئني|فاجئيني|اي حاجه|مش فارقه|مش فارق|اختار انت|اختاري انت|surprise)/.test(s);
-    q.clearBudget = /(مش مهم السعر|مش مهم الفلوس|مهما كان|اي سعر|ignore budget|شوف الطقم|الطقم كامل)/.test(s);
-    q.exclude = /(حاجه تانيه|حاجه تانية|تاني|تانيه|تانية|غير ده|غير دي|مش عاجبني|مش عاجبني|مش حلو|وحش|next|another|other)/.test(s);
-    q.cheap = /(ارخص|رخيص|رخيصه|علي قدي|قليل|cheap|cheaper)/.test(s);
-    q.premium = /(اغلي|فخم|فخمه|افخم|بريميوم|premium|luxury|statement)/.test(s);
+    q.add = /(^|\s)(اضف|اضيف|ضيف|ضيفي|ضيفه|ضيفها|ضيفهم|اضيفه|اضفه|اضفها|هاته|هاتيه|هاتها|هاتهم|هاتلي|اطلبه|اطلبها|اطلبهم|حطه|حطيه|حطها|حطهم|خده|خديها|خدهم|زود|زوده|زوديها|زودهم|add)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(اضيفه للسله|ضيفه للسله|ضيفهم للسله|add to cart|add it)/.test(ps);
+    q.surprise = /(فاجئني|فاجئيني|اي حاجه|مش فارقه|مش فارق|اختار انت|اختاري انت|surprise)/.test(ps);
+    q.clearBudget = /(مش مهم السعر|مش مهم الفلوس|مهما كان|اي سعر|ignore budget|شوف الطقم|الطقم كامل)/.test(ps);
+    q.exclude = /(حاجه تانيه|حاجه تانية|تاني|تانيه|تانية|غير ده|غير دي|مش عاجبني|مش حلو|وحش|next|another|other|بديل|بديله)/.test(ps);
+    q.single = /(قطعه واحده|قطعة واحدة|حاجه واحده|حاجة واحدة|مش لوك|بلاش لوك|قطعه بس|قطعة بس|تيشيرت بس|هودي بس)/.test(s);
+    q.cheap = /(ارخص|رخيص|رخيصه|علي قدي|قليل|cheap|cheaper|غالي|غاليه|غالى|اوفر)/.test(ps);
+    q.premium = /(اغلي|فخم|فخمه|افخم|بريميوم|premium|luxury|statement)/.test(ps);
+    q.compare = /(الفرق|فرق بين|قارن|مقارنه|مقارنة|compare|difference|ايه الاحسن|ايه الافضل|مين احسن|مين الافضل)/.test(ps);
+    q.why = /(^|\s)ليه(?=\s|$|[،.!؟?])|ازاي اخترت|سبب الاختيار|(^|\s)why(?=\s|$|[,.!?])|(^|\s)ليه\s+(ده|دي)(?=\s|$|[،.!؟?])/.test(ps);
+    q.priceAsk = /(بكام|بكم|كام سعر|سعره كام|السعر كام|السعر|الاسعار|اسعار|price|بكام ده|بكام دي)/.test(ps);
+    q.colorsAsk = /(الالوان|الوان|ايه الالوان|لون متاح|الوان متاحه|colors)/.test(ps);
+    q.wants = /(^|\s)(عايز|عاوزه|عاوز|عاوزة|نفسي|حابب|حابه|محتاج|محتاجه|ابغي|want|need)(?=\s|$|[،,.!؟?])/.test(ps);
 
     // Budget
-    const kw = s.match(/(?:ميزانيه|ميزانيتي|ميزانيتى|في حدود|بحدود|حدود|لحد|تحت|اقل من|اقل|معايا|budget|under|max|ب)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})/);
-    if (kw) {
-      const n = Number(kw[1]);
-      if (n >= 100 && n <= 50000) q.budget = n;
+    const rangeM = ps.match(/(?:من|بين|في\s+حدود|حدود|ميزانيه|ميزانيتي)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})\s*(?:ل|الي|الى|و|[-–])\s*(\d{3,5})/);
+    if (rangeM) {
+      const a = Number(rangeM[1]);
+      const b = Number(rangeM[2]);
+      if (a >= 200 && b <= 50000 && a < b) { q.budget = b; q.budgetMin = a; }
     }
     if (!q.budget) {
-      const cur = s.match(/(\d{3,5})\s*(?:جنيه|ج|egp|le|pounds?)/);
+      const kM = ps.match(/(?:^|\s)(?:ب|في|حوالي|تحت|لحد|اقل من)?\s*(\d+(?:[.,]\d+)?)?\s*(?:الف|k)(?=\s|$|[,،.!؟?])/);
+      if (kM) {
+        const n = Math.round((kM[1] ? Number(kM[1].replace(",", ".")) : 1) * 1000);
+        if (n >= 250 && n <= 50000) q.budget = n;
+      }
+    }
+    if (!q.budget) {
+      const kw = ps.match(/(?:ميزانيه|ميزانيتي|في حدود|بحدود|حدود|لحد|تحت|اقل من|اقل|معايا|budget|under|max|ب)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})/);
+      if (kw) {
+        const n = Number(kw[1]);
+        if (n >= 100 && n <= 50000) q.budget = n;
+      }
+    }
+    if (!q.budget) {
+      const cur = ps.match(/(\d{3,5})\s*(?:جنيه|ج|egp|le|pounds?)/);
       if (cur) {
         const n = Number(cur[1]);
         if (n >= 100 && n <= 50000) q.budget = n;
       }
     }
-    if (!q.budget) {
-      const any = s.match(/(?:^|\s)(\d{3,5})(?=\s|$|[,،.!؟?])/);
+    if (!q.budget && !q.budgetMin) {
+      const any = ps.match(/(?:^|\s)(\d{3,5})(?=\s|$|[,،.!؟?])/);
       if (any) {
         const n = Number(any[1]);
         if (n >= 250 && n <= 5000 && !(n >= 2024 && n <= 2026)) q.budget = n;
@@ -230,108 +400,148 @@
       if (["M", "L", "XL"].includes(size)) q.size = size;
       else q.sizeUnsupported = size;
     }
-
-    // Type
-    if (/(^|\s)(هودي|هوديز|سويت|سويتشيرت|سويت\s*شيرت|hoodie|hoodies|hood)(\s|$)/.test(s) || /سويت\s*شيرت/.test(s)) {
-      q.type = "hoodie";
-    } else if (/(^|\s)(تيشيرت|تيشيرتات|فانله|فنله|توب|قميص|tee|tees|t-shirt|tshirt)(\s|$)/.test(s) || /تي\s*شيرت/.test(s)) {
-      q.type = "tee";
+    q.body = parseBody(ps);
+    if (!q.size && !q.sizeUnsupported && q.body) {
+      const inferred = sizeFromBody(q.body);
+      if (inferred) { q.size = inferred; q.sizeFromBody = true; }
     }
 
-    // Color
-    if (/(^|\s)(اسود|سودا|سوده|سوداء|بلاك|black|غامق|دارك|dark)(\s|$)/.test(s)) q.color = "black";
-    else if (/(^|\s)(بيج|بيجي|بيجاوي|beige|sand|رملي|رمل)(\s|$)/.test(s)) q.color = "beige";
-    else if (/(^|\s)(كريمي|كريم|اوف\s*وايت|اوفوايت|offwhite|off\s*white|ابيض|بيضا|بيضه|white|cream|creamy)(\s|$)/.test(s)) q.color = "cream";
-    else if (/(^|\s)(فاتح|فاتحه|لايت|light)(\s|$)/.test(s)) q.color = "light";
+    // Type / color / style (prefix-aware + understands "مش/بلاش/بدون ...")
+    for (const [key, cfg] of Object.entries(TYPE_RES)) if (cfg.re.test(ps)) q.types.push(key);
+    q.type = q.types[0] || null;
 
-    const otherColors = [
-      ["red", "احمر|حمرا|حمره|حمراء", "red"],
-      ["blue", "ازرق|زرقا|زرقاء", "blue"],
-      ["green", "اخضر|خضرا|خضراء", "green"],
-      ["yellow", "اصفر|صفرا|صفراء", "yellow"],
-      ["pink", "وردي|بمبي|بينك", "pink"],
-      ["brown", "بني|بني", "brown"],
-      ["gray", "رمادي|رصاصي", "gray|grey"],
-      ["purple", "بنفسجي|موف", "purple"],
-      ["orange", "برتقالي", "orange"],
-    ];
-    if (!q.color && !/فاتح/.test(s)) {
-      for (const [key, ar, en] of otherColors) {
-        if (new RegExp(`(^|\\s)(${ar}|${en})(\\s|$)`).test(s)) { q.unsupportedColor = key; break; }
-      }
+    for (const [key, cfg] of Object.entries(COLOR_RES)) if (cfg.re.test(ps)) q.colors.push(key);
+    q.color = q.colors.find((c) => SUPPORTED_COLORS.has(c)) || null;
+    q.unsupportedColors = q.colors.filter((c) => !SUPPORTED_COLORS.has(c));
+    if (!q.color && q.unsupportedColors.length) q.unsupportedColor = q.unsupportedColors[0];
+
+    for (const [key, cfg] of Object.entries(STYLE_RES)) {
+      const phraseHit = (STYLE_PHRASES[key] || []).some((re) => re.test(ps));
+      if (cfg.re.test(ps) || phraseHit) q.styles.push(key);
     }
 
-    // Styles
-    const styleMatchers = {
-      winter: /(^|\s)(شتا|شتاء|شتوي|شتويه|شتوية|للشتا|للشتاء|للشتوي|برد|بردان|برده|دفا|دفي|دفايه|سخن|تقيل|تقيله|هيفي|heavy|winter|warm|thick)(\s|$)/,
-      summer: /(^|\s)(صيف|صيفي|صيفيه|للصيف|للصيفي|حر|حراره|خفيف|خفيفه|لايت|light|summer)(\s|$)/,
-      street: /(ستريت|street|شارع|هيب\s*هوب|hiphop|hip\s*hop|جرافيك|جراف|print|جامد|ملفت|loud|طبعات)/,
-      clean: /(هادي|هاديه|بسيط|بسيطه|ناعم|ناعمه|كلاسيك|clean|minimal|ساده|رايق|رايكه|شيك|انيق|انيقه|smart)/,
-      casual: /(خروجه|خروج|للخروج|للخروجه|كاجوال|يومي|يوميه|مشوار|للمشوار|جامعه|للجامعه|كليه|للكليه|شغل|للشغل|خارج|casual|everyday|daily|outing)/,
-    };
-    for (const [key, re] of Object.entries(styleMatchers)) {
-      if (re.test(s)) q.styles.push(key);
-    }
+    // Product-name aliases ("الكاليجرافي" / "الباروك" / "الجرافيك")
+    for (const a of PRODUCT_ALIASES) if (a.re.test(ps)) q.productIds.push(a.id);
+    q.productId = q.productIds[0] || null;
 
     // Combo / look
-    q.combo = /(^|\s)(طقم|لوك|تنسيق|نسقلي|نسق|كامل|اتنين|قطعتين|اوتفيت|outfit|look|set|combo)(\s|$)/.test(s) ||
-      /(لوك كامل|لوك تاني|لوك تانية|لوك تانى|اعمل لوك|كمّل لوك)/.test(s);
+    q.combo = /(^|\s)(طقم|لوك|تنسيق|نسقلي|نسق|كامل|اتنين|قطعتين|اوتفيت|outfit|look|set|combo)(\s|$)/.test(ps) ||
+      /(لوك كامل|لوك تاني|لوك تانية|لوك تانى|اعمل لوك|كمّل لوك)/.test(ps) ||
+      (q.types.length >= 2 && !q.single);
+
+    if (!q.compare && (q.types.length >= 2 || q.productIds.length >= 2) &&
+      /(^|\s)(ولا|ام|او|vs)(\s|$)/.test(ps)) q.compare = true;
 
     // Policy-ish intents
-    q.track = /(تتبع|تراك|track|order status|فين اوردر|فين الاوردر|فين طلبي|فين شحنتي|وصل فين|حاله الاوردر|حاله اوردر|الشحنه فين|شحنتي|رقم الاوردر)/.test(s);
-    q.returns = /(استرجاع|استبدال|ارجاع|ترجيع|return|exchange|refund|فلوسي)/.test(s);
-    q.shipping = /(شحن|توصيل|شيبينج|delivery|shipping|رسوم|بيوصل|محافظات|اسكندريه|القاهره|الجيزه|كل مصر|جميع المحافظات)/.test(s);
-    q.payment = /(دفع|فودافون|محفظه|انستاباي|instapay|كاش|cod|فيزا|ماستركارد|تحويل|ادفع|payment|wallet|vodafone)/.test(s);
-    q.contact = /(تواصل|واتساب|whatsapp|انستجرام|instagram|تيك توك|tiktok|contact|رقمكم|رقم المتجر)/.test(s);
-    q.ordering = /(ازاي اطلب|اعمل اوردر|اطلب ازاي|طريقه الطلب|خطوات الطلب|how to order|السله|order steps|ازاي اعمل طلب)/.test(s);
+    q.track = /(تتبع|تراك|track|order status|فين اوردر|فين الاوردر|فين طلبي|فين شحنتي|وصل فين|حاله الاوردر|حاله اوردر|الشحنه فين|شحنتي|رقم الاوردر)/.test(ps);
+    q.returns = /(استرجاع|استبدال|ارجاع|ترجيع|return|exchange|refund|فلوسي)/.test(ps);
+    q.shipping = /(شحن|توصيل|شيبينج|delivery|shipping|رسوم|بيوصل|بتوصلوا|بتوصلو|محافظات|كل مصر|جميع المحافظات)/.test(ps) ||
+      (/(اسكندريه|القاهره|الجيزه)/.test(ps) && /(بتوصلوا|بتوصلو|توصلوا|الشحن|توصيل|رسوم|كام|ازاي)/.test(ps));
+    q.payment = /(دفع|فودافون|محفظه|انستاباي|instapay|كاش|cod|فيزا|ماستركارد|تحويل|ادفع|payment|wallet|vodafone)/.test(ps);
+    q.contact = /(تواصل|واتساب|whatsapp|انستجرام|instagram|تيك توك|tiktok|contact|رقمكم|رقم المتجر)/.test(ps);
+    q.ordering = /(ازاي اطلب|اعمل اوردر|اعمل طلب|اطلب اوردر|اطلب ازاي|طريقه الطلب|خطوات الطلب|how to order|order steps|ازاي اعمل طلب|ازاي اشتري|طريقه الشراء|ازاي بطلب)/.test(ps);
     q.sizeQuestion =
-      /(المقاسات|مقاسات|جدول المقاسات|مقاس ايه|المقاس كام|مقاس كام|الفيت|فيت|size guide|مقاس ايه)/.test(s) ||
-      (/(^|\s)مقاس/.test(s) && /(كام|ايه|قد\s*ايه|قد\s*اي|يساوي|سم)/.test(s));
-    q.fabric = /(خامه|قطن|جوده|فليس|fleece|cotton|quality|خامات|الخامه)/.test(s);
-    q.promo = /(^|\s)(خصم|خصومات|كوبون|كوبونات|عرض|عروض|تخفيض|تخفيضات|اوفر|offer|offers|discount|discounts|coupon|coupons|promo|promotion)(\s|$)/.test(s);
-    q.identity = /(مين انت|مين انتي|اسمك|انت مين|انتي مين|بوت|bot|ذكاء|who are you|what are you)/.test(s);
-    q.catalog = /(عندكم ايه|عندكو ايه|المنتجات|الكولكشن|الدروب|ايه الجديد|الجديد|القطع المتاحه|المتاح|المتوفر|الموجود|كل القطع|اعرض القطع|show all|all products|catalog|collection|products|فيه ايه)/.test(s);
-    q.design = /(ديزاين|تصميم|اشكال|شكل|ستايل|موضه|فاشون|ترند|شياكه|design|fashion)/.test(s);
+      /(المقاسات|مقاسات|جدول المقاسات|مقاس ايه|المقاس كام|مقاس كام|الفيت|فيت|size guide|مقاس ايه)/.test(ps) ||
+      (/(^|\s)مقاس/.test(ps) && /(كام|ايه|قد\s*ايه|قد\s*اي|يساوي|سم)/.test(ps));
+    q.fabric = /(خامه|قطن|جوده|فليس|fleece|cotton|quality|خامات|الخامه)/.test(ps);
+    q.fabricAsk = q.fabric && !/(^|\s)(عايز|عاوزه|عاوز|عاوزة|حابب|حابه|نفسي|رشحلي|رشحيلي|اقترح|اقترحي)(?=\s|$|[،,.!؟?])/.test(ps);
+    q.promo = /(^|\s)(خصم|خصومات|كوبون|كوبونات|عروض|تخفيض|تخفيضات|offer|offers|discount|discounts|coupon|coupons|promo|promotion)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      (/(^|\s)عرض(?=\s|$|[،,.!؟?])/.test(ps) && !/عرض\s+كل\s+القطع/.test(ps) && !/اعرض/.test(ps));
+    q.identity = /(مين انت|مين انتي|اسمك|انت مين|انتي مين|بوت|bot|ذكاء|who are you|what are you)/.test(ps);
+    q.catalog = /(عندكم ايه|عندكو ايه|المنتجات|الكولكشن|الدروب|ايه الجديد|الجديد|القطع المتاحه|المتاح|المتوفر|الموجود|كل القطع|اعرض القطع|كل حاجه|كل حاجة|show all|all products|catalog|collection|products|فيه ايه)/.test(ps);
+    q.design = /(ديزاين|تصميم|اشكال|شكل|ستايل|موضه|فاشون|ترند|شياكه|design|fashion)/.test(ps);
     return q;
   }
 
   /* ------------------------------ State + scoring ------------------------------ */
 
   function updateStateFromQuery(q, inventory) {
-    if (q.reset) resetState();
-    if (q.clearBudget) { state.budget = null; state.cheap = false; }
-    if (q.surprise) {
-      state.type = null; state.color = null; state.styles = []; state.budget = null;
-      state.cheap = false; state.premium = false; state.combo = false;
-      state.unsupportedColor = null; state.exclude.clear();
+    if (q.reset || q.surprise) resetState();
+    if (q.clearBudget) { state.budget = null; state.budgetMin = null; state.cheap = false; }
+    if (!q.exclude && !q.reset && !q.surprise &&
+      (q.type || q.color || q.unsupportedColor || q.styles.length || q.productId || q.budget ||
+        q.neg.types.length || q.neg.colors.length || q.neg.styles.length)) {
+      state.exclude.clear();
     }
+
+    const merge = (arr, vals) => vals.forEach((v) => { if (!arr.includes(v)) arr.push(v); });
+    merge(state.negTypes, q.neg.types);
+    merge(state.negColors, q.neg.colors);
+    merge(state.negStyles, q.neg.styles);
+    if (q.color) state.negColors = q.neg.colors.slice();
+    if (q.type) state.negTypes = q.neg.types.slice();
+    if (q.styles.length) state.negStyles = q.neg.styles.slice();
+
+    const explicitLook = Boolean(q.type || q.color || q.unsupportedColor || q.styles.length || q.productId);
+
     if (q.unsupportedColor) {
       state.unsupportedColor = q.unsupportedColor;
     } else if (q.color) {
       state.color = q.color;
       state.unsupportedColor = null;
-    } else if (q.type || q.styles.length || q.budget || q.combo || q.surprise || q.exclude) {
+    } else if (q.type || q.styles.length || q.budget || q.combo || q.single || q.exclude || q.productId || q.neg.colors.length) {
       state.unsupportedColor = null;
     }
+    if (!q.color && state.color && q.neg.colors.includes(state.color)) state.color = null;
+
     if (q.type) {
       state.type = q.type;
     } else if (q.styles.length) {
       // New style/vibe (winter, clean, street...) without a type overrides old type context.
       state.type = null;
+    } else if (state.type && q.neg.types.includes(state.type)) {
+      state.type = null;
     }
-    if (q.styles.length) state.styles = q.styles.slice();
-    if (q.budget) { state.budget = q.budget; state.cheap = false; }
-    if (q.cheap) { state.cheap = true; state.premium = false; }
-    if (q.premium) { state.premium = true; state.cheap = false; }
+    if (q.styles.length) state.styles = q.styles.filter((st) => !q.neg.styles.includes(st));
+    else state.styles = state.styles.filter((st) => !q.neg.styles.includes(st));
+
+    // Product-name alias: focus on that piece and drop previous look filters unless specified now.
+    if (q.productId) {
+      state.productId = q.productId;
+      if (!q.type) state.type = null;
+      if (!q.color) state.color = null;
+      if (!q.unsupportedColor) state.unsupportedColor = null;
+      if (!q.styles.length) state.styles = [];
+      if (!q.neg.types.length) state.negTypes = [];
+      if (!q.neg.colors.length) state.negColors = [];
+      if (!q.neg.styles.length) state.negStyles = [];
+    } else if (q.type || q.color || q.styles.length || q.combo || q.single || q.neg.types.length || q.neg.colors.length || q.neg.styles.length) {
+      state.productId = null;
+    }
+
+    // Fresh "cheapest / premium" requests without specifics start from a clean look.
+    if ((q.cheap || q.premium) && !explicitLook) {
+      state.type = null;
+      state.color = null;
+      state.styles = [];
+      state.unsupportedColor = null;
+      state.productId = null;
+      if (q.cheap) { state.negTypes = []; state.negColors = []; state.negStyles = []; }
+      if (!q.budget) { state.budget = null; state.budgetMin = null; }
+    }
+
+    if (q.budget) {
+      state.budget = q.budget;
+      state.budgetMin = q.budgetMin || null;
+      state.cheap = false;
+    }
+    if (q.cheap) { state.cheap = true; state.premium = false; state.budgetMin = null; }
+    else if (q.premium) { state.premium = true; state.cheap = false; state.budgetMin = null; }
+    else if (q.type || q.color || q.unsupportedColor || q.styles.length || q.productId || q.budget || q.combo || q.single || q.neg.types.length || q.neg.colors.length || q.neg.styles.length) {
+      state.cheap = false;
+      state.premium = false;
+    }
+
     if (q.size) {
       state.size = q.size;
       state.sizeUnsupported = null;
     } else if (q.sizeUnsupported) {
       state.sizeUnsupported = q.sizeUnsupported;
-    } else if (q.type || q.color || q.unsupportedColor || q.styles.length || q.budget || q.combo || q.surprise) {
+    } else if (q.type || q.color || q.unsupportedColor || q.styles.length || q.budget || q.combo || q.single || q.exclude || q.surprise) {
       state.sizeUnsupported = null;
     }
     if (q.combo) state.combo = true;
+    else if (q.single) state.combo = false;
     else if (q.type || (q.exclude && !q.combo)) state.combo = false;
     if (q.exclude && state.lastIds.length) {
       const lastItems = state.lastIds.map((id) => inventory.find((p) => p.id === id)).filter(Boolean);
@@ -345,18 +555,23 @@
 
   function scoreProduct(p, q) {
     let sc = 1;
-    if (state.type) sc += p.type === state.type ? 8 : -4;
-    if (state.color) sc += matchesColor(p, state.color) ? 8 : -2;
+    if (state.productId) sc += p.id === state.productId ? 40 : -12;
+    if (state.type) sc += p.type === state.type ? 12 : -12;
+    if (state.color) sc += matchesColor(p, state.color) ? 8 : -5;
     for (const st of state.styles) if (p.tags.includes(st)) sc += 3;
+    if (state.negTypes.includes(p.type)) sc -= 30;
+    if (state.negColors.includes(p.color)) sc -= 30;
+    for (const st of state.negStyles) if (p.tags.includes(st)) sc -= 8;
     if (state.styles.includes("winter")) {
       if (p.tags.includes("winter")) sc += 2;
       if (p.tags.includes("summer") || p.tags.includes("light")) sc -= 5;
     }
     if (state.styles.includes("summer")) {
-      if (p.tags.includes("summer")) sc += 2;
-      if (p.tags.includes("winter")) sc -= 3;
+      if (p.tags.includes("summer")) sc += 5;
+      if (p.tags.includes("winter")) sc -= 10;
     }
     if (state.budget) sc += p.price <= state.budget ? 5 : -20;
+    if (state.budgetMin) sc += p.price >= state.budgetMin ? 2 : -2;
     if (state.cheap) sc += Math.max(0, 1600 - p.price) / 150;
     if (state.premium) sc += p.price / 300 + (p.tags.includes("limited") ? 2 : 0);
     if (p.tags.includes("limited") && !state.cheap) sc += 0.6;
@@ -385,7 +600,12 @@
     for (const st of state.styles) {
       if (p.tags.includes(st)) bits.push(STYLE_REASONS[st]);
     }
-    if (state.budget && p.price <= state.budget) bits.push(`سعره ${p.price} جنيه جوه ميزانيتك`);
+    if (state.budget && p.price <= state.budget) {
+      if (state.budgetMin && p.price >= state.budgetMin) bits.push(`سعره ${p.price} جنيه جوه ميزانيتك (${state.budgetMin}–${state.budget} جنيه)`);
+      else if (state.budgetMin) bits.push(`سعره ${p.price} جنيه أقل من ميزانيتك (${state.budgetMin}–${state.budget} جنيه)`);
+      else bits.push(`سعره ${p.price} جنيه جوه ميزانيتك`);
+    }
+    if (state.productId && p.id === state.productId) bits.push("دي القطعة اللي قصدتها بالاسم");
     if (state.premium) bits.push("أفخم قطعة في الدروب الحالي");
     if (state.cheap && !state.premium) bits.push("أرخص اختيار متاح");
     if (p.stock <= 6) bits.push(`متبقي ${p.stock} قطع بس`);
@@ -401,6 +621,51 @@
     return { productIds: ids, chips: baseChips(extra) };
   }
 
+  function negPrefix(q) {
+    const labels = [];
+    for (const t of q.neg.types) labels.push(t === "hoodie" ? "الهودي" : "التيشيرت");
+    for (const c of q.neg.colors) labels.push(`لون ${COLOR_LABELS[c] || c}`);
+    for (const st of q.neg.styles) labels.push(`ستايل ${STYLE_AR[st] || st}`);
+    if (!labels.length) return "";
+    return `تمام، هبعد عن ${labels.join(" و ")} 🍒\n\n`;
+  }
+
+  function isNegated(p) {
+    return state.negTypes.includes(p.type) ||
+      state.negColors.includes(p.color) ||
+      state.negStyles.some((st) => p.tags.includes(st));
+  }
+
+  function applyNegationFilter(pool) {
+    if (!pool.length) return { pool, relaxed: false };
+    const kept = pool.filter((p) => !isNegated(p));
+    if (kept.length) return { pool: kept, relaxed: false };
+    state.negTypes = [];
+    state.negColors = [];
+    state.negStyles = [];
+    return { pool, relaxed: true };
+  }
+
+  function selectTargets(q, inventory) {
+    let pool = inventory.filter((p) => p.stock > 0 && !state.exclude.has(p.id));
+    pool = applyNegationFilter(pool).pool;
+    if (!pool.length) return [];
+    if (state.budget) {
+      const within = pool.filter((p) => p.price <= state.budget);
+      if (within.length) pool = within;
+    }
+    if (state.combo) {
+      const picks = [pickBest(pool.filter((p) => p.type === "hoodie"), q), pickBest(pool.filter((p) => p.type === "tee"), q)]
+        .filter(Boolean).map((p) => p.id);
+      if (picks.length) return picks;
+    }
+    if (state.cheap && !state.premium) {
+      return [pool.slice().sort((a, b) => a.price - b.price || scoreProduct(b, q) - scoreProduct(a, q))[0].id];
+    }
+    if (state.premium) return [pool.slice().sort((a, b) => b.price - a.price || scoreProduct(b, q) - scoreProduct(a, q))[0].id];
+    return [pickBest(pool, q).id];
+  }
+
   /* ------------------------------ Responses ------------------------------ */
 
   function makeSingleResponse(q, pool, inventory, prefix) {
@@ -410,9 +675,15 @@
     let budgetHint = false;
 
     if (state.budget) {
-      const within = candidates.filter((p) => p.price <= state.budget);
-      if (within.length) candidates = within;
-      else {
+      const withinMax = candidates.filter((p) => p.price <= state.budget);
+      if (withinMax.length) {
+        if (state.budgetMin) {
+          const withinRange = withinMax.filter((p) => p.price >= state.budgetMin);
+          candidates = withinRange.length ? withinRange : withinMax;
+        } else {
+          candidates = withinMax;
+        }
+      } else {
         budgetHint = true;
         const cheapest = candidates.slice().sort((a, b) => a.price - b.price)[0];
         notes.push(`ميزانيتك ${state.budget} جنيه أقل من أرخص قطعة متاحة حالياً (${cheapest.title} بـ ${cheapest.price} جنيه)، بس دي أقرب حاجة ليك:`);
@@ -454,14 +725,19 @@
       }
     }
     if (state.styles.includes("winter") && !pick.tags.includes("winter")) {
-      const hoodie = inventory.find((p) => p.type === "hoodie" && p.stock > 0);
+      const hoodie = state.negTypes.includes("hoodie") ? null : inventory.find((p) => p.type === "hoodie" && p.stock > 0);
+      const budgetPart = state.budget ? ` داخل حدود ميزانيتك (${state.budget} جنيه)` : "";
       notes.push(
-        `مفيش قطعة شتوية داخل حدود ميزانيتك${state.budget ? ` (${state.budget} جنيه)` : ""}` +
+        `مفيش قطعة شتوية${budgetPart}` +
         `${hoodie ? ` — الهودي بـ ${hoodie.price} جنيه` : ""}، فده أقرب اختيار خفيف:`
       );
     }
 
-    const intro = state.size ? `تمام، هجهزلك الاختيار بمقاس ${state.size} 🍒\n\n` : "";
+    const intro = state.size
+      ? (q.sizeFromBody
+        ? `على حسب طولك ووزنك، مقاسك المناسب غالباً ${state.size} 🍒\n\n`
+        : `تمام، هجهزلك الاختيار بمقاس ${state.size} 🍒\n\n`)
+      : "";
     const lead = prefix || "";
     const text =
       `${intro}${lead}${notes.length ? notes.join("\n") + "\n\n" : ""}اختياري ليك 🍒 «${pick.title}»\n${productReason(pick, q)}.\nالسعر: ${pick.price} جنيه · متبقي ${pick.stock} قطع · المقاسات: ${pick.sizes.join(" / ")}`;
@@ -483,12 +759,15 @@
       };
     }
     let pool = available.filter((p) => !state.exclude.has(p.id));
-    let prefix = "";
+    let prefix = negPrefix(q);
     if (!pool.length) {
       state.exclude.clear();
       pool = available.slice();
-      prefix = "دي كل القطع المتاحة حالياً 🍒\n\n";
+      prefix += "دي كل القطع المتاحة حالياً 🍒\n\n";
     }
+    const negRes = applyNegationFilter(pool);
+    pool = negRes.pool;
+    if (negRes.relaxed) prefix += "مفيش قطعة مطابقة لاستثناءاتك، فدي الاختيارات المتاحة 🍒\n\n";
     const res = makeSingleResponse(q, pool, inventory, prefix);
     if (res) return res;
     return { text: "مش لاقية اختيار مناسب دلوقتي 🍒 جرّب تقولي ميزانيتك أو اللون اللي بتحبه.", chips: DEFAULT_CHIPS };
@@ -507,12 +786,15 @@
   function comboResponse(q, inventory) {
     const available = inventory.filter((p) => p.stock > 0);
     let pool = available.filter((p) => !state.exclude.has(p.id));
-    let prefix = "";
+    let prefix = negPrefix(q);
     if (!pool.length) {
       state.exclude.clear();
       pool = available.slice();
-      prefix = "دي كل القطع المتاحة حالياً 🍒\n\n";
+      prefix += "دي كل القطع المتاحة حالياً 🍒\n\n";
     }
+    const negRes = applyNegationFilter(pool);
+    pool = negRes.pool;
+    if (negRes.relaxed) prefix += "مفيش قطعة مطابقة لاستثناءاتك، فدي الاختيارات المتاحة 🍒\n\n";
     if (!pool.length) return singleResponse(q, inventory);
 
     const hoodies = pool.filter((p) => p.type === "hoodie");
@@ -559,7 +841,8 @@
       `👕 ${tee.title} — ${tee.price} جنيه\n\n` +
       `${comboReason()}\n`;
     if (state.budget) {
-      text += `الطقم كامل ${total} جنيه — جوه ميزانيتك (${state.budget} جنيه) ✅\n`;
+      const range = state.budgetMin ? `${state.budgetMin}–${state.budget}` : `${state.budget}`;
+      text += `الطقم كامل ${total} جنيه — جوه ميزانيتك (${range} جنيه) ✅\n`;
     } else {
       text += `الطقم كامل ${total} جنيه.\n`;
     }
@@ -779,7 +1062,7 @@
       text:
         "مفيش كوبونات أو خصومات شغالة حالياً 🍒 بس عندك الشحن ثابت 60 جنيه بس لكل مصر، والباقي كاش عند الاستلام.\n" +
         "وتقدر تعمل لوك كامل (هودي + تيشيرت) لو عايز إطلالة مميزة.",
-      chips: ["اعمل لوك كامل", "عرض كل القطع", "الشحن بكام؟"],
+      chips: ["اعمل لوك كامل", "اعرض كل القطع", "الشحن بكام؟"],
     }),
     fallback: () => ({
       text:
@@ -789,42 +1072,247 @@
     }),
   };
 
+  function mergeResponses(parts) {
+    const clean = (parts || []).filter(Boolean);
+    if (!clean.length) return RESPONSES.fallback();
+    if (clean.length === 1) return clean[0];
+    const text = clean.map((r) => r.text).join("\n\n");
+    const productIds = [...new Set(clean.flatMap((r) => r.productIds || []))];
+    const actions = [];
+    const seenA = new Set();
+    for (const r of clean) {
+      for (const a of r.actions || []) {
+        const k = a.label + (a.href || a.action || "");
+        if (!seenA.has(k)) { seenA.add(k); actions.push(a); }
+      }
+    }
+    const chips = [...new Set(clean.flatMap((r) => r.chips || []))].slice(0, 4);
+    const out = { text };
+    if (productIds.length) out.productIds = productIds;
+    if (actions.length) out.actions = actions;
+    if (chips.length) out.chips = chips;
+    return out;
+  }
+
+  function productLine(p) {
+    const kind = p.type === "hoodie" ? "فليس تقيل وقصة Relaxed للشتا" : "قطن تقيل وقصة Boxy أوفرسايز للصيف والخروجات";
+    return `• ${p.title} — ${p.price} جنيه: ${p.descAr || kind}`;
+  }
+
+  function compareResponse(q, inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    state.lastIds = [];
+    if (!available.length) return catalogResponse(inventory);
+
+    const byAlias = q.productIds
+      .map((id) => available.find((p) => p.id === id))
+      .filter(Boolean);
+    if (byAlias.length >= 2) {
+      const [a, b] = byAlias;
+      const cheaper = a.price <= b.price ? a : b;
+      const warmer = a.type === "hoodie" ? a : b.type === "hoodie" ? b : a;
+      const lines = [
+        `مقارنة سريعة بين «${a.title}» و«${b.title}» 🍒`,
+        productLine(a),
+        productLine(b),
+        `• الاختيار الأوفر: ${cheaper.title} (${cheaper.price} جنيه).`,
+        `• الاختيار الأدفأ: ${warmer.title}.`,
+      ];
+      if (a.sizes.join("/") === b.sizes.join("/")) lines.push(`الاتنين متاحين بمقاسات ${a.sizes.join(" / ")}.`);
+      return {
+        text: lines.join("\n"),
+        productIds: [a.id, b.id],
+        chips: ["اعمل لوك كامل", "عايز حاجة تانية", "المقاسات إيه؟"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+
+    if (q.types.includes("tee") && q.types.includes("hoodie")) {
+      const tee = available.filter((p) => p.type === "tee").sort((a, b) => a.price - b.price)[0];
+      const hood = available.filter((p) => p.type === "hoodie").sort((a, b) => a.price - b.price)[0];
+      let text =
+        "الفرق بين التيشيرت والهودي عندنا 🍒\n" +
+        "• التيشيرت: قطن وزن ثقيل بقصة Oversized Boxy — خفيف ومناسب للصيف والخروجات اليومية.\n" +
+        "• الهودي: فليس تقيل بقصة Relaxed — دافي ومناسب للشتا والستريت، وقطعة Statement.\n";
+      if (tee) text += `• التيشيرت سعره ${tee.price} جنيه · متاح ${tee.sizes.join(" / ")}.\n`;
+      if (hood) text += `• الهودي سعره ${hood.price} جنيه · متاح ${hood.sizes.join(" / ")}.\n`;
+      text += "\nلو الجو حر أو عايز حاجة خفيفة → تيشيرت. لو برد أو عايز حاجة تقيلة → هودي. والاتنين مع بعض بيعملوا لوك كامل 🍒";
+      const ids = [hood?.id, tee?.id].filter(Boolean);
+      return {
+        text,
+        ...(ids.length ? { productIds: ids } : {}),
+        chips: ["اعمل لوك كامل", "عايز هودي", "عايز تيشيرت", "الشحن بكام؟"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+
+    if (available.length >= 2) {
+      const list = available.slice(0, 3);
+      const text =
+        `دي مقارنة سريعة بين القطع المتاحة حالياً 🍒\n` +
+        list.map(productLine).join("\n") +
+        "\n\nقولي الجو والمناسبة والميزانية وأنا أرشحلك الأنسب.";
+      return {
+        text,
+        productIds: list.map((p) => p.id),
+        chips: ["رشحلي لوك 🍒", "أرخص حاجة", "أفخم حاجة", "اعرض كل القطع"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+    return catalogResponse(inventory);
+  }
+
+  function whyResponse(q, inventory) {
+    if (!state.lastIds.length) {
+      return {
+        text: "لسه ما رشحتش حاجة عشان أقولك سبب اختيارها 🍒 قولي ذوقك أو الميزانية أو المناسبة وأنا أرشحلك.",
+        chips: DEFAULT_CHIPS,
+      };
+    }
+    const items = state.lastIds.map((id) => inventory.find((p) => p.id === id)).filter(Boolean);
+    if (!items.length) return RESPONSES.fallback();
+    const lines = items.map((p) => `• «${p.title}»: ${productReason(p, q)}. ${p.descAr || ""}`.trim());
+    return {
+      text: `اختياري ليك كان مبني على 🍒\n${lines.join("\n")}\n\nلو تحب أغيّر اللون أو الستايل أو الميزانية قولي.`,
+      productIds: items.map((p) => p.id),
+      chips: ["عايز حاجة تانية", "ايه الألوان المتاحة؟", "اعرض كل القطع"],
+    };
+  }
+
+  function priceResponse(inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    if (state.lastIds.length) {
+      const items = state.lastIds.map((id) => inventory.find((p) => p.id === id)).filter(Boolean);
+      if (items.length) {
+        const lines = items.map((p) => `• ${p.title} — ${p.price} جنيه`);
+        const total = items.reduce((sum, p) => sum + p.price, 0);
+        const text = items.length > 1
+          ? `سعر اللوك اللي رشحتهولك 🍒\n${lines.join("\n")}\nالإجمالي: ${total} جنيه + الشحن 60 جنيه.`
+          : `سعر «${items[0].title}» ${items[0].price} جنيه 🍒 والشحن 60 جنيه لكل الأوردر.`;
+        return {
+          text,
+          productIds: items.map((p) => p.id),
+          chips: ["ضيفه للسلة", "اعرض كل القطع", "الشحن بكام؟"],
+        };
+      }
+    }
+    if (!available.length) return catalogResponse(inventory);
+    const prices = available.map((p) => p.price);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return {
+      text:
+        `الأسعار عندنا 🍒\n${available.map((p) => `• ${p.title} — ${p.price} جنيه`).join("\n")}\n` +
+        `يعني من ${min} لـ ${max} جنيه، والشحن ثابت 60 جنيه لكل الأوردر.`,
+      productIds: available.map((p) => p.id),
+      chips: ["رشحلي في حدود 800 جنيه", "أرخص حاجة", "اعرض كل القطع"],
+    };
+  }
+
+  function colorsResponse(inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    if (!available.length) return catalogResponse(inventory);
+    const byColor = new Map();
+    available.forEach((p) => {
+      if (!byColor.has(p.color)) byColor.set(p.color, []);
+      byColor.get(p.color).push(p);
+    });
+    const lines = [...byColor.entries()].map(([c, arr]) =>
+      `• ${COLOR_LABELS[c] || c}: ${arr.map((p) => `${p.title} (${p.price} جنيه)`).join("، ")}`);
+    return {
+      text:
+        `الألوان المتاحة حالياً في الدروب 🍒\n${lines.join("\n")}\n\n` +
+        "مفيش ألوان تانية غير دي حالياً؛ قولي اللون أو الستايل اللي بتحبه وأنا أرشحلك.",
+      productIds: available.map((p) => p.id),
+      chips: ["عايز حاجة سودة", "عايز حاجة بيج", "عايز حاجة كريمي", "رشحلي لوك 🍒"],
+    };
+  }
+
+  function wantsResponse(inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    const colors = [...new Set(available.map((p) => COLOR_LABELS[p.color]).filter(Boolean))];
+    return {
+      text:
+        "من عينيا 🍒 عشان أرشحلك الأنسب، قولي:\n" +
+        "• تحب تيشيرت ولا هودي؟\n" +
+        `• اللون المفضل (${colors.join(" / ") || "أسود / بيج / كريمي"})\n` +
+        "• المناسبة أو الجو (شتا / صيف / خروجة / ستريت)\n" +
+        "• وميزانيتك لو في حدود معينة",
+      chips: ["رشحلي لوك 🍒", "عايز هودي", "عايز تيشيرت", "اعرض كل القطع"],
+    };
+  }
+
   function respondTo(rawText) {
     const q = parseIntent(rawText);
     if (q.reset) resetState();
-    if (q.add) return handleAdd(q);
-
     const inventory = getInventory();
-    const hasRecSignals = Boolean(
+
+    const negSignals = Boolean(q.neg.types.length || q.neg.colors.length || q.neg.styles.length);
+    const hasPreferenceSignals = Boolean(
       q.type || q.color || q.unsupportedColor || q.styles.length ||
-      q.budget || q.cheap || q.premium || q.combo || q.size || q.surprise ||
-      q.clearBudget || q.exclude
+      q.budget || q.budgetMin || q.cheap || q.premium || q.combo || q.single ||
+      q.surprise || q.clearBudget || q.exclude || q.productId || negSignals
     );
-
-    if (q.track) return RESPONSES.track();
-    if (q.returns) return RESPONSES.returns();
-    if (q.ordering) return RESPONSES.ordering();
-    if (q.payment) return RESPONSES.payment();
-    if (q.shipping) return RESPONSES.shipping();
-    if (q.contact) return RESPONSES.contact();
-    if (q.promo) return RESPONSES.promo();
-    if (q.fabric && !hasRecSignals) return RESPONSES.fabric();
-    if (q.identity) return RESPONSES.identity();
-    const sizeInfoOnly = q.sizeQuestion && !(
-      q.type || q.color || q.unsupportedColor || q.styles.length ||
-      q.budget || q.cheap || q.premium || q.combo || q.surprise || q.exclude || q.clearBudget
+    const hasRecSignals = Boolean(hasPreferenceSignals || q.size || q.body);
+    const strongRec = Boolean(
+      q.color || q.unsupportedColor || q.styles.length ||
+      q.budget || q.budgetMin || q.cheap || q.premium || q.combo || q.single ||
+      q.size || q.body || q.surprise || q.clearBudget || q.exclude || q.productId || negSignals
     );
-    if (sizeInfoOnly || (q.sizeUnsupported && !hasRecSignals)) return RESPONSES.sizeGuide(q);
+    const useRec = hasRecSignals && !(q.fabricAsk && !strongRec);
 
-    if (q.catalog && !hasRecSignals) return catalogResponse(inventory);
-    if (q.design && !hasRecSignals) return designResponse(inventory);
-
-    if (hasRecSignals) {
-      updateStateFromQuery(q, inventory);
-      if (state.combo) return comboResponse(q, inventory);
-      return singleResponse(q, inventory);
+    if (q.add) {
+      const wantsSpecific = Boolean(q.type || q.color || q.unsupportedColor || q.productId ||
+        q.styles.length || q.budget || q.cheap || q.premium || q.combo || q.exclude || negSignals);
+      if (wantsSpecific) {
+        updateStateFromQuery(q, inventory);
+        const target = selectTargets(q, inventory);
+        if (target.length) state.lastIds = target;
+      }
+      return handleAdd(q);
     }
 
+    const policy = [];
+    if (q.track) policy.push(RESPONSES.track());
+    if (q.returns) policy.push(RESPONSES.returns());
+    if (q.ordering) policy.push(RESPONSES.ordering());
+    if (q.shipping) policy.push(RESPONSES.shipping());
+    if (q.payment) policy.push(RESPONSES.payment());
+    if (q.contact) policy.push(RESPONSES.contact());
+    if (q.promo) policy.push(RESPONSES.promo());
+    if (q.identity) policy.push(RESPONSES.identity());
+
+    if (q.track || q.returns || q.ordering || q.contact) {
+      return mergeResponses(policy);
+    }
+
+    if (q.sizeQuestion) policy.push(RESPONSES.sizeGuide(q));
+    else if (q.sizeUnsupported && !hasRecSignals) policy.push(RESPONSES.sizeGuide(q));
+
+    if (q.fabric && (!hasRecSignals || q.fabricAsk)) policy.push(RESPONSES.fabric());
+    if (q.sizeQuestion && !hasPreferenceSignals) return mergeResponses(policy);
+
+    const wantsCompare = q.compare && !(q.sizeQuestion && !q.types.length && !q.productIds.length);
+    if (wantsCompare) return mergeResponses([...policy, compareResponse(q, inventory)]);
+
+    if (useRec) {
+      updateStateFromQuery(q, inventory);
+      const rec = state.combo ? comboResponse(q, inventory) : singleResponse(q, inventory);
+      const merged = policy.length ? mergeResponses([rec, ...policy]) : rec;
+      if (q.greeting) {
+        const hi = /(ال)?سلام عليكم/.test(q.s) ? "وعليكم السلام ورحمة الله 🌸" : "أهلًا بيك 🍒";
+        return { ...merged, text: `${hi}\n${merged.text}` };
+      }
+      return merged;
+    }
+
+    if (policy.length) return mergeResponses(policy);
+
+    if (q.why) return whyResponse(q, inventory);
+    if (q.priceAsk) return priceResponse(inventory);
+    if (q.colorsAsk) return colorsResponse(inventory);
+    if (q.catalog) return catalogResponse(inventory);
+    if (q.design) return designResponse(inventory);
     if (q.greeting) return RESPONSES.greeting();
     if (q.thanks) return RESPONSES.thanks();
     if (q.reset) {
@@ -833,6 +1321,7 @@
         chips: DEFAULT_CHIPS,
       };
     }
+    if (q.wants) return wantsResponse(inventory);
     return RESPONSES.fallback();
   }
 
