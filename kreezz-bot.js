@@ -710,6 +710,7 @@
     if (q.haggle) q.premium = false;
 
     q.help = q.help || /(بتعرفي\s+تساعديني\s+في\s+ايه|بتساعدي\s+في\s+ايه|ايه\s+اللي\s+بتعمليه|قدراتك|بتعرفي\s+ايه|تقدرى\s+تعملي\s+ايه|تقدر\s+تعمل\s+ايه|ازاي\s+تساعديني|help\s+me|what\s+can\s+you\s+do|بتساعديني\s+في\s+ايه|تساعديني\s+في\s+ايه|تقدر\s+تساعدني|تقدر\s+تساعديني|بتقدر\s+تساعدني|بتقدر\s+تساعديني|تساعدني\s+في|تساعديني\s+في)/.test(ps);
+    q.complaint = /(?:وصلني|وصللى|وصللي|استلمت|جالي|جاني|وصلت|جت).*(?:تالف|تلفان|مقطوع|مخروم|موسخ|بايظ|غلط|ناقص|مش\s+زي|مختلف|عيب)|(?:القطعه|الطلب|الاوردر|المنتج).*(?:تالف|مقطوع|مخروم|غلط|ناقص|مش\s+زي\s+الصوره|بايظ|وحش)|(?:عيب\s+مصنع|عيب\s+في\s+القطعه|مش\s+زي\s+الصوره|مش\s+زي\s+الصور)/.test(ps);
     q.ack = /^(?:تمام|اوك|اوكي|اوكيه|ماشي|حسنا|خلاص|طيب|ادينا|ok|okay|done|cool|تمام\s+كده|ماشي\s+كده|طيب\s+كده|حلو\s+كده|تمام\s+شكرا|طيب\s+شكرا)(?:\s+(?:يا\s+كريزه|كريزه|بس|كده|جميله|يا\s+جميله))*$/.test(ps);
     return q;
   }
@@ -1370,6 +1371,18 @@
         { label: "تتبع الأوردر", href: "track.html" },
       ],
       chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
+    }),
+    complaint: () => ({
+      text:
+        "آسفين جداً إن ده حصل 🍒\n" +
+        "لو القطعة وصلتك تالفة أو فيها عيب مصنع، أو مش زي اللي طلبته، المتجر بيستبدلها أو بيرجّع قيمتها خلال 14 يوم من الاستلام.\n" +
+        "ولو حابب تستبدل المقاس أو ترجّع القطعة، لازم تكون بحالتها الأصلية بالتاج والتغليف ومن غير سوء استخدام.\n\n" +
+        "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وصورة للقطعة، وهنرتب معاك الإجراء على طول.",
+      actions: [
+        { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
+        { label: "سياسة الاسترجاع", href: "policies.html" },
+      ],
+      chips: ["الاسترجاع", "تتبع الأوردر", "طرق التواصل"],
     }),
     gender: () => ({
       text:
@@ -2137,10 +2150,11 @@
     if (q.wholesale) policy.push(RESPONSES.wholesale());
     if (q.restock) policy.push(RESPONSES.restock());
     if (q.cancelOrder) policy.push(RESPONSES.cancelOrder());
+    if (q.complaint) policy.push(RESPONSES.complaint());
     if (q.gender) policy.push(RESPONSES.gender());
     if (q.authentic) policy.push(RESPONSES.authentic());
 
-    if (q.track || q.returns || q.ordering || q.contact || q.cancelOrder) {
+    if (q.track || q.returns || q.ordering || q.contact || q.cancelOrder || q.complaint) {
       return mergeResponses(policy);
     }
 
