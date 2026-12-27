@@ -12,6 +12,7 @@
 
   const store = () => window.KreezzStore;
   const TYPE_AR = { hoodie: "هودي", tee: "تيشيرت" };
+  const TYPE_DEF = { hoodie: "الهودي", tee: "التيشيرت" };
   const COLOR_LABELS = {
     black: "الأسود", beige: "البيج", cream: "الكريمي", white: "الأبيض", light: "الفاتح",
     red: "الأحمر", blue: "الأزرق", green: "الأخضر", yellow: "الأصفر", pink: "الوردي",
@@ -21,7 +22,7 @@
     winter: "مناسب جداً للشتا والبرد",
     summer: "خفيف ومناسب للجو الحر",
     street: "ستريت ستايل وجرافيك قوي",
-    clean: "ناعم وبسيط وشيك",
+    clean: "ناعم وشيك وينفع للمناسبات",
     casual: "ينفع للخروجات واللبس اليومي",
   };
   const HINTS = {
@@ -51,45 +52,87 @@
   const AR_PREFIX = "(?:ب|لل|ل|و|ف)?(?:ال)?";
   const STYLE_AR = { winter: "الشتوي", summer: "الصيفي", street: "الستريت", clean: "الهادوي", casual: "الكاجوال" };
   const COLOR_WORDS = {
-    black: ["اسود", "سوده", "سودا", "سوداء", "بلاك", "black", "غامق", "دارك", "dark"],
+    black: ["اسود", "سوده", "سودا", "سوداء", "سود", "بلاك", "black"],
     beige: ["بيج", "بيجي", "بيجاوي", "beige", "sand", "رملي", "رمل"],
-    cream: ["كريمي", "كريم", "اوف وايت", "اوفوايت", "offwhite", "off white", "ابيض", "بيضا", "بيضه", "white", "cream", "creamy"],
+    cream: ["كريمي", "كريم", "اوف وايت", "اوفوايت", "offwhite", "off white", "ابيض", "بيضا", "بيضه", "بيضاء", "white", "cream", "creamy"],
     light: ["فاتح", "فاتحه", "لايت", "light"],
-    red: ["احمر", "حمرا", "حمره", "حمراء", "red"],
-    blue: ["ازرق", "زرقا", "زرقاء", "كحلي", "لبني", "blue", "navy"],
-    green: ["اخضر", "خضرا", "خضراء", "green"],
-    yellow: ["اصفر", "صفرا", "صفراء", "yellow"],
-    pink: ["وردي", "بمبي", "بينك", "روزي", "pink"],
-    brown: ["بني", "brown"],
-    gray: ["رمادي", "رصاصي", "gray", "grey"],
+    red: ["احمر", "حمرا", "حمره", "حمراء", "حمر", "مارون", "ماروني", "نبيتي", "red"],
+    blue: ["ازرق", "زرقا", "زرقاء", "زرق", "كحلي", "لبني", "blue", "navy"],
+    green: ["اخضر", "خضرا", "خضراء", "خضر", "زيتي", "green", "olive"],
+    yellow: ["اصفر", "صفرا", "صفراء", "صفر", "مسترده", "yellow", "mustard"],
+    pink: ["وردي", "بمبي", "بينك", "روزي", "فوشيا", "pink"],
+    brown: ["بني", "قهوي", "brown"],
+    gray: ["رمادي", "رصاصي", "سيلفر", "فضي", "gray", "grey", "silver"],
     purple: ["بنفسجي", "موف", "purple"],
     orange: ["برتقالي", "orange"],
   };
   const SUPPORTED_COLORS = new Set(["black", "beige", "cream", "light"]);
   const TYPE_WORDS = {
-    hoodie: ["هودي", "هوديز", "هوديات", "سويت", "سويتشيرت", "سويت شيرت", "جاكت", "جاكيت", "بلوفر", "كارديجان", "hoodie", "hoodies", "hood", "sweatshirt"],
-    tee: ["تيشيرت", "تيشيرتات", "تيشرت", "تيشرتات", "تي شيرت", "تي شيرتات", "تشيرت", "فانله", "فنله", "توب", "قميص", "tee", "tees", "t shirt", "tshirt"],
+    hoodie: ["هودي", "هوديز", "هوديات", "هوديه", "سويت", "سويتشيرت", "سويت شيرت", "سويتات", "جاكت", "جاكيت", "بلوفر", "كارديجان", "تراك", "تراكسوت", "hoodie", "hoodies", "hood", "sweatshirt", "jacket"],
+    tee: ["تيشيرت", "تيشيرتات", "تيشرت", "تيشرتات", "تي شيرت", "تي شيرتات", "تشيرت", "تشيرتات", "فانله", "فنله", "توب", "قميص", "بولو", "tee", "tees", "t shirt", "tshirt", "t-shirt", "shirt", "top", "polo"],
   };
   const STYLE_WORDS = {
-    winter: ["شتا", "شتاء", "شتوي", "شتويه", "شتوية", "برد", "بردان", "برده", "دفا", "دفي", "دفايه", "سخن", "تقيل", "تقيله", "هيفي", "heavy", "winter", "warm", "thick"],
-    summer: ["صيف", "صيفي", "صيفيه", "حر", "حراره", "خفيف", "خفيفه", "لايت", "light", "summer"],
-    street: ["ستريت", "street", "شارع", "جرافيك", "جراف", "جرافيتي", "print", "جامد", "ملفت", "loud", "طبعات", "هيبستير"],
-    clean: ["هادي", "هاديه", "بسيط", "بسيطه", "ناعم", "ناعمه", "كلاسيك", "كلاسيكي", "clean", "minimal", "ساده", "رايق", "رايكه", "شيك", "انيق", "انيقه", "smart"],
-    casual: ["خروجه", "خروج", "كاجوال", "يومي", "يوميه", "مشوار", "جامعه", "كليه", "شغل", "خارج", "casual", "everyday", "daily", "outing"],
+    winter: ["شتا", "شتاء", "شتي", "شتوي", "شتويه", "شتوية", "برد", "بارد", "بارده", "بردان", "بردانه", "برده", "ساقع", "ساقعه", "سقعه", "دفا", "دفي", "دفيان", "دفيانه", "دفايه", "سخن", "تقيل", "تقيله", "هيفي", "heavy", "winter", "warm", "thick"],
+    summer: ["صيف", "صيفي", "صيفيه", "حر", "حراره", "حران", "حرانه", "شوب", "خفيف", "خفيفه", "لايت", "light", "summer", "بحر", "مصيف", "ساحل"],
+    street: ["ستريت", "street", "شارع", "جرافيك", "جراف", "جرافيتي", "print", "جامد", "ملفت", "loud", "طبعات", "هيبستير", "تصوير", "فوتوسيشن", "فوتو", "photoshoot", "تريند", "streetwear"],
+    clean: ["هادي", "هاديه", "بسيط", "بسيطه", "ناعم", "ناعمه", "كلاسيك", "كلاسيكي", "clean", "minimal", "ساده", "رايق", "رايكه", "شيك", "انيق", "انيقه", "smart", "مناسبه", "فرح", "خطوبه", "زفاف", "عيد", "حفله", "ديت", "عزومه", "عشاء", "سهره", "انترفيو", "مقابله", "رسمي", "فورمال", "wedding", "party", "date", "eid", "formal", "interview"],
+    casual: ["خروجه", "خروج", "كاجوال", "يومي", "يوميه", "مشوار", "جامعه", "كليه", "شغل", "خارج", "casual", "everyday", "daily", "outing", "قهوه", "كافيه", "فسحه", "نزهه", "سفر", "رحله", "جيم", "رياضه", "تمرين", "مدرسه", "school", "gym", "sport", "travel", "trip", "office"],
   };
   const STYLE_PHRASES = {
     street: [/(^|\s)(?:هيب\s*هوب|hip\s*hop|high\s*street)(?=\s|$)/],
   };
   const PRODUCT_ALIASES = [
-    { id: "black-calligraphy-hoodie", re: /(كاليجرافي|كاليجرافى|كالجرافي|كوليجن|كاليكرافي|كليجرافى|calligraphy)/, type: "hoodie", color: "black", style: "street" },
-    { id: "cream-baroque-tee", re: /(باروك|باروكي|بروك|الباروك|baroque)/, type: "tee", color: "cream", style: "clean" },
-    { id: "beige-graphic-tee", re: /(جرافيك|جرافك|جرافيتي|الجرافيك|graphic)/, type: "tee", color: "beige", style: "street" },
+    { id: "black-calligraphy-hoodie", re: /(كاليجرافي|كاليجرافى|كالجرافي|كوليجن|كاليكرافي|كليجرافى|calligraphy)/, words: ["كاليجرافي", "كوليجن", "كاليكرافي"], type: "hoodie", color: "black", style: "street" },
+    { id: "cream-baroque-tee", re: /(باروك|باروكي|بروك|الباروك|baroque)/, words: ["باروك", "باروكي", "بروك"], type: "tee", color: "cream", style: "clean" },
+    { id: "beige-graphic-tee", re: /(جرافيك|جرافك|جرافيتي|الجرافيك|graphic)/, words: ["جرافيك", "جرافيتي"], type: "tee", color: "beige", style: "street" },
   ];
 
   const escapeReg = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function wordsSource(words) {
     return words.slice().sort((a, b) => b.length - a.length)
       .map((w) => escapeReg(w).replace(/\\ /g, "\\s+")).join("|");
+  }
+  const AR_STRIP = /^(?:وال|بال|فال|كال|لل|ال|و|ف|ب|ل|ك)/;
+  function baseToken(tok) {
+    let t = String(tok || "");
+    for (let i = 0; i < 3; i++) {
+      const m = t.match(AR_STRIP);
+      if (m && t.length - m[0].length >= 3) t = t.slice(m[0].length);
+      else break;
+    }
+    return t;
+  }
+  function editDistance(a, b, maxDist) {
+    const m = a.length;
+    const n = b.length;
+    if (Math.abs(m - n) > maxDist) return maxDist + 1;
+    let prev = Array.from({ length: n + 1 }, (_, i) => i);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      let rowMin = i;
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        const val = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+        cur[j] = val;
+        if (val < rowMin) rowMin = val;
+      }
+      if (rowMin > maxDist) return maxDist + 1;
+      prev = cur;
+    }
+    return prev[n];
+  }
+  function fuzzyWordsMatch(token, words, minLen = 4) {
+    const tb = baseToken(token);
+    if (tb.length < minLen) return false;
+    for (const w of words) {
+      if (w.includes(" ")) continue;
+      const wb = baseToken(w);
+      if (wb.length < minLen || wb[0] !== tb[0]) continue;
+      if (wb === tb) return true;
+      const max = wb.length >= 8 ? 2 : 1;
+      if (editDistance(tb, wb, max) <= max) return true;
+    }
+    return false;
   }
   const BOUND_END = "(?=\\s|$|[،,.!؟?])";
   const COLOR_RES = Object.fromEntries(Object.entries(COLOR_WORDS).map(([key, words]) => {
@@ -107,14 +150,17 @@
 
   function matchColorToken(word) {
     for (const [key, cfg] of Object.entries(COLOR_RES)) if (cfg.exact.test(word)) return key;
+    for (const [key, words] of Object.entries(COLOR_WORDS)) if (fuzzyWordsMatch(word, words)) return key;
     return null;
   }
   function matchTypeToken(word) {
     for (const [key, cfg] of Object.entries(TYPE_RES)) if (cfg.exact.test(word)) return key;
+    for (const [key, words] of Object.entries(TYPE_WORDS)) if (fuzzyWordsMatch(word, words)) return key;
     return null;
   }
   function matchStyleToken(word) {
     for (const [key, cfg] of Object.entries(STYLE_RES)) if (cfg.exact.test(word)) return key;
+    for (const [key, words] of Object.entries(STYLE_WORDS)) if (fuzzyWordsMatch(word, words)) return key;
     return null;
   }
   function extractNegations(s) {
@@ -156,9 +202,12 @@
     return { neg, sp: sp.replace(/\s+/g, " ").trim() };
   }
   function parseBody(s) {
-    const hM = s.match(/(?:طولي|الطول|height)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})/) || s.match(/(\d{2,3})\s*(?:سم|cm)/);
-    const wM = s.match(/(?:وزني|الوزن|weight)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})/) || s.match(/(\d{2,3})\s*(?:كيلو|كجم|كيلوجرام|kg)/);
-    const h = hM ? Number(hM[1]) : null;
+    const hMeter = s.match(/(?:طولي|الطول|height)\s*(?:حوالي|تقريبا)?\s*([12])[.,](\d{1,2})(?!\d)/);
+    const hM = s.match(/(?:طولي|الطول|height)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})(?!\d)/) || s.match(/(\d{2,3})\s*(?:سم|cm)(?!\w)/);
+    const wM = s.match(/(?:وزني|الوزن|weight)\s*(?:حوالي|تقريبا)?\s*(\d{2,3})(?!\d)/) || s.match(/(\d{2,3})\s*(?:كيلو|كجم|كيلوجرام|kg)/);
+    const h = hMeter
+      ? Number(hMeter[1]) * 100 + Number(hMeter[2].padEnd(2, "0"))
+      : (hM ? Number(hM[1]) : null);
     const w = wM ? Number(wM[1]) : null;
     const height = h && h >= 140 && h <= 215 ? h : null;
     const weight = w && w >= 40 && w <= 180 ? w : null;
@@ -244,9 +293,18 @@
     const text = `${raw.id} ${raw.title} ${raw.note || ""}`.toLowerCase();
     let type = hint.type || (/hood|هودي|سويت/.test(text) ? "hoodie" : /tee|t-shirt|تيشيرت/.test(text) ? "tee" : "piece");
     let color = hint.color || (
-      /black|اسود/.test(text) ? "black" :
+      /black|اسود|سودا/.test(text) ? "black" :
       /beige|بيج/.test(text) ? "beige" :
-      /cream|off.?white|white|كريمي|ابيض/.test(text) ? "cream" : ""
+      /cream|off.?white|white|كريمي|ابيض/.test(text) ? "cream" :
+      /red|احمر|مارون|نبيتي/.test(text) ? "red" :
+      /green|اخضر|زيتي/.test(text) ? "green" :
+      /yellow|اصفر|مسترده/.test(text) ? "yellow" :
+      /pink|وردي|بمبي|فوشيا/.test(text) ? "pink" :
+      /blue|ازرق|كحلي|لبني|navy/.test(text) ? "blue" :
+      /brown|بني|قهوي/.test(text) ? "brown" :
+      /gray|grey|رمادي|رصاصي|سيلفر/.test(text) ? "gray" :
+      /purple|بنفسجي|موف/.test(text) ? "purple" :
+      /orange|برتقالي/.test(text) ? "orange" : ""
     );
     let tags = Array.isArray(hint.tags) ? hint.tags.slice() : (
       type === "hoodie" ? ["street", "winter", "heavy", "warm", "casual"]
@@ -280,7 +338,7 @@
   const state = {
     type: null, color: null, styles: [], budget: null, budgetMin: null,
     cheap: false, premium: false, combo: false, productId: null,
-    size: null, sizeUnsupported: null, unsupportedColor: null,
+    size: null, sizeUnsupported: null, unsupportedColor: null, occasion: null,
     negTypes: [], negColors: [], negStyles: [],
     exclude: new Set(), lastIds: [],
   };
@@ -298,6 +356,7 @@
     state.size = null;
     state.sizeUnsupported = null;
     state.unsupportedColor = null;
+    state.occasion = null;
     state.negTypes = [];
     state.negColors = [];
     state.negStyles = [];
@@ -311,17 +370,72 @@
     if (/(اكسترا\s*لارج|اكس\s*اكس\s*لارج|xxl|2xl)/.test(s)) return "XXL";
     if (/3xl/.test(s)) return "3XL";
     if (/(?:^|\s)xl(?=\s|$|[,،.!؟?])/.test(s) || /اكس\s*لارج/.test(s)) return "XL";
-    if (/لارج|large/.test(s)) return "L";
-    if (/ميديام|ميديم|ميديوم|medium/.test(s)) return "M";
-    if (/سمول|small/.test(s)) return "S";
-    const m = s.match(/(?:^|\s)(xxl|xl|m|l)(?=\s|$|[,،.!؟?])/);
+    if (/لارج|large|(?:^|\s)l(?=\s|$|[,،.!؟?])/.test(s)) return "L";
+    if (/ميديام|ميديم|ميديوم|medium|(?:^|\s)m(?=\s|$|[,،.!؟?])/.test(s)) return "M";
+    if (/سمول|small|(?:^|\s)s(?=\s|$|[,،.!؟?])/.test(s)) return "S";
+    const m = s.match(/(?:^|\s)(xxl|xl|m|l|s)(?=\s|$|[,،.!؟?])/);
     return m ? m[1].toUpperCase() : null;
+  }
+
+  const GOV_MAP = {
+    "قاهره": "القاهرة", "جيزه": "الجيزة", "اسكندريه": "الإسكندرية", "دقهليه": "الدقهلية",
+    "بحيره": "البحيرة", "فيوم": "الفيوم", "غربيه": "الغربية", "اسماعيليه": "الإسماعيلية",
+    "منوفيه": "المنوفية", "منيا": "المنيا", "قليوبيه": "القليوبية", "سويس": "السويس",
+    "اسوان": "أسوان", "اسيوط": "أسيوط", "بني سويف": "بني سويف", "بورسعيد": "بورسعيد",
+    "دمياط": "دمياط", "شرقيه": "الشرقية", "كفر الشيخ": "كفر الشيخ", "مطروح": "مطروح",
+    "اقصر": "الأقصر", "قنا": "قنا", "سوهاج": "سوهاج", "بحر الاحمر": "البحر الأحمر",
+    "وادي الجديد": "الوادي الجديد", "جنوب سينا": "جنوب سيناء", "شمال سينا": "شمال سيناء",
+  };
+  const GOV_NEAR = new Set(["القاهرة", "الجيزة"]);
+  const CITY_ALIASES = {
+    "الشيخ زايد": "الجيزة", "6 اكتوبر": "الجيزة", "اكتوبر": "الجيزة", "مدينه نصر": "القاهرة",
+    "المعادي": "القاهرة", "مصر الجديده": "القاهرة", "حلوان": "القاهرة", "شبرا": "القاهرة",
+    "المهندسين": "الجيزة", "فيصل": "الجيزة", "سموحه": "الإسكندرية", "المنصوره": "الدقهلية",
+    "طنطا": "الغربية", "المحله": "الغربية", "الزقازيق": "الشرقية", "دمنهور": "البحيرة",
+    "بنها": "القليوبية", "الغردقه": "البحر الأحمر", "شرم الشيخ": "جنوب سيناء",
+    "دهب": "جنوب سيناء", "مرسي مطروح": "مطروح", "مدينه السادات": "المنوفية",
+  };
+  const OCCASION_LABELS = {
+    formal: "الأفراح والمناسبات", eid: "العيد", photo: "جلسات التصوير", travel: "السفر",
+    gym: "الجيم والرياضة", uni: "الجامعة والمدرسة", work: "الشغل", hangout: "الخروجات",
+  };
+  const OCCASION_STYLES = {
+    formal: ["clean"], eid: ["clean"], photo: ["street"], travel: ["casual", "summer"],
+    gym: ["casual"], uni: ["casual"], work: ["clean", "casual"], hangout: ["casual"],
+  };
+  const OCCASION_REASONS = {
+    formal: "مناسب جداً للأفراح والمناسبات",
+    eid: "مناسب جداً للعيد",
+    photo: "مناسب جداً لجلسات التصوير",
+    travel: "مناسب جداً للسفر",
+    gym: "مناسب جداً للجيم والرياضة",
+    uni: "مناسب جداً للجامعة والمدرسة",
+    work: "مناسب جداً للشغل",
+    hangout: "مناسب جداً للخروجات",
+  };
+
+  // Remove governorate/city phrases before color/type/style token matching,
+  // so "بني سويف" is a place (not brown) and "لبني سويف" is not light blue.
+  const GEO_KEYS = [...Object.keys(GOV_MAP), ...Object.keys(CITY_ALIASES)].sort((a, b) => b.length - a.length);
+  function stripGeo(text) {
+    let out = text;
+    for (const key of GEO_KEYS) {
+      out = out.replace(new RegExp(`${AR_PREFIX}${escapeReg(key)}(?=\\s|$|[،,.!؟?])`, "g"), " ");
+    }
+    return out.replace(/\s+/g, " ").trim();
   }
 
   function parseIntent(rawText) {
     const s = norm(rawText);
     const negInfo = extractNegations(s);
     const ps = negInfo.sp;
+    const geoFree = stripGeo(ps);
+    const toks = geoFree.split(/\s+/)
+      .map((t) => t.replace(/^[،,.!؟?]+|[،,.!؟?]+$/g, ""))
+      .filter(Boolean);
+    const baseToks = toks.map(baseToken);
+    const baseJoined = " " + baseToks.join(" ") + " ";
+    const occRe = (words) => new RegExp(`(?:^|\\s)${AR_PREFIX}(?:${words})(?=\\s|$|[،,.!؟?])`);
     const q = {
       s, type: null, types: [], color: null, colors: [], styles: [],
       budget: null, budgetMin: null,
@@ -337,65 +451,100 @@
       track: false, returns: false, shipping: false, payment: false,
       contact: false, ordering: false, fabric: false, promo: false,
       identity: false, catalog: false, design: false,
+      deliveryTime: false, gov: null, care: false, privacy: false,
+      storeInfo: false, hours: false, gift: false, wholesale: false,
+      restock: false, stockAsk: false, suit: false, cancelOrder: false,
+      cartAsk: false, cartTotal: false, removeCart: false, cartClear: false,
+      checkout: false, gender: false, occasion: null, ack: false,
+      bye: false, apology: false, help: false, compliment: false, haggle: false,
     };
 
-    if (/(من الاول|من جديد|ابدا من جديد|انسى|انسي|غير رايي|reset|start over)/.test(ps)) q.reset = true;
-    if (/(السلام عليكم|سلام عليكم|سلامو عليكم)/.test(ps) ||
-      /(^|\s)(سلام|سلامو|اهلا|اهلين|مرحبا|هاي|هلو|صباح|مساء|hello|hi|hey|ازيك|ازيكم|عامل ايه|اخبارك)(?=\s|$|[،,.!؟?])/.test(ps)) q.greeting = true;
-    if (/(شكرا|شكرًا|تسلم|ميرسي|thanks|thank you|thx|جميل جدا)/.test(ps)) q.thanks = true;
+    if (/(من\s+الاول|من\s+جديد|ابدا\s+من\s+جديد|ارجع\s+من\s+الاول|انسى|انسي|الغ\s+اللي\s+فات|الغي\s+الكلام|غير\s+رايي|reset|start\s+over)/.test(ps)) q.reset = true;
 
-    q.add = /(^|\s)(اضف|اضيف|ضيف|ضيفي|ضيفه|ضيفها|ضيفهم|اضيفه|اضفه|اضفها|هاته|هاتيه|هاتها|هاتهم|هاتلي|اطلبه|اطلبها|اطلبهم|حطه|حطيه|حطها|حطهم|خده|خديها|خدهم|زود|زوده|زوديها|زودهم|add)(?=\s|$|[،,.!؟?])/.test(ps) ||
-      /(اضيفه للسله|ضيفه للسله|ضيفهم للسله|add to cart|add it)/.test(ps);
-    q.surprise = /(فاجئني|فاجئيني|اي حاجه|مش فارقه|مش فارق|اختار انت|اختاري انت|surprise)/.test(ps);
-    q.clearBudget = /(مش مهم السعر|مش مهم الفلوس|مهما كان|اي سعر|ignore budget|شوف الطقم|الطقم كامل)/.test(ps);
-    q.exclude = /(حاجه تانيه|حاجه تانية|تاني|تانيه|تانية|غير ده|غير دي|مش عاجبني|مش حلو|وحش|next|another|other|بديل|بديله)/.test(ps);
-    q.single = /(قطعه واحده|قطعة واحدة|حاجه واحده|حاجة واحدة|مش لوك|بلاش لوك|قطعه بس|قطعة بس|تيشيرت بس|هودي بس)/.test(s);
-    q.cheap = /(ارخص|رخيص|رخيصه|علي قدي|قليل|cheap|cheaper|غالي|غاليه|غالى|اوفر)/.test(ps);
-    q.premium = /(اغلي|فخم|فخمه|افخم|بريميوم|premium|luxury|statement)/.test(ps);
-    q.compare = /(الفرق|فرق بين|قارن|مقارنه|مقارنة|compare|difference|ايه الاحسن|ايه الافضل|مين احسن|مين الافضل)/.test(ps);
-    q.why = /(^|\s)ليه(?=\s|$|[،.!؟?])|ازاي اخترت|سبب الاختيار|(^|\s)why(?=\s|$|[,.!?])|(^|\s)ليه\s+(ده|دي)(?=\s|$|[،.!؟?])/.test(ps);
-    q.priceAsk = /(بكام|بكم|كام سعر|سعره كام|السعر كام|السعر|الاسعار|اسعار|price|بكام ده|بكام دي)/.test(ps);
-    q.colorsAsk = /(الالوان|الوان|ايه الالوان|لون متاح|الوان متاحه|colors)/.test(ps);
-    q.wants = /(^|\s)(عايز|عاوزه|عاوز|عاوزة|نفسي|حابب|حابه|محتاج|محتاجه|ابغي|want|need)(?=\s|$|[،,.!؟?])/.test(ps);
+    const salaamOnly = /^(?:يا\s+)?(?:سلام|سلامو)(?:\s+(?:يا\s+كريزه|كريزه))?$/.test(ps);
+    if (!salaamOnly && (/(السلام\s+عليكم|سلام\s+عليكم|سلامو\s+عليكم)/.test(ps) ||
+      /(^|\s)(اهلا|اهلين|مرحبا|هاي|هالو|هلو|صباح\s+الخير|صباح\s+الفل|صباح\s+النور|مساء\s+الخير|مساء\s+الفل|مساء\s+النور|تحياتي|hello+|hi+|hey+|good\s+morning|good\s+evening|good\s+afternoon|ازيك|ازيكم|عامل\s+ايه|عامله\s+ايه|اخبارك|اخبارك\s+ايه|نورت|منور)(?=\s|$|[،,.!؟?!])/.test(ps))) q.greeting = true;
+    q.bye = salaamOnly ||
+      /^(?:يلا\s+)?(?:باي|مع\s+السلامه|يلا\s+سلام|يلا\s+باي|تصبح\s+علي\s+خير|تصبحي\s+علي\s+خير|goodbye|bye|see\s+you|good\s+night)(?:\s+(?:يا\s+كريزه|كريزه|شكرا|جميله|يا\s+جميله))*$/.test(ps) ||
+      /(^|\s)(مع\s+السلامه|يلا\s+سلام|يلا\s+باي|تصبح\s+علي\s+خير|تصبحي\s+علي\s+خير|goodbye|see\s+you)(?=\s|$|[،,.!؟?!])/.test(ps);
+    q.thanks = /(شكرا|شكرًا|تسلم|تسلمي|تسلم\s+ايدك|تسلميلي|ميرسي|مرسي|متشكر|متشكره|ممنون|ربنا\s+يكرمك|جزاك\s+الله|الله\s+يخليكي|thanks|thank\s+you|thx)(?=\s|$|[،,.!؟?!])/.test(ps);
+    q.compliment = /^(?:جميل|جميله|حلو|حلوه|تحفه|روعه|برافو|عسل|جامد|جامده|توب|فخم|فخمه|نايس|نيس|nice|great|awesome|lovely|perfect|رائع|رائعه)(?:\s+(?:جدا|اوي|اووي|والله|بجد|يا\s+كريزه|كريزه))*$/.test(ps);
+    q.apology = /(^|\s)(اسف|اسفه|اسفين|معلش|سوري|سورى|sorry|اعتذر|اعتذاري|غلطت|انا\s+غلطان|انا\s+غلطانه)(?=\s|$|[،,.!؟?!])/.test(ps);
+
+    q.add = /(^|\s)(اضف|اضيف|ضيف|ضيفي|ضيفه|ضيفها|ضيفهم|ضيفو|ضيفوه|اضيفه|اضفه|اضفها|هاته|هاتيه|هاتها|هاتهم|هاتلي|اطلبه|اطلبها|اطلبهم|حطه|حطيه|حطها|حطهم|حطلي|خده|خديها|خدهم|زود|زوده|زوديها|زودهم|add)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(اضيفه\s+للسله|ضيفه\s+للسله|ضيفهم\s+للسله|add\s+to\s+cart|add\s+it)/.test(ps);
+    q.surprise = /(فاجئني|فاجئيني|اي\s+حاجه|مش\s+فارقه|مش\s+فارق|اختار\s+انتي|اختاري\s+انتي|اختاري|شوفي\s+انتي|جيبي\s+حاجه|هات\s+حاجه|انتي\s+اختاري|surprise|random|anything)/.test(ps);
+    q.clearBudget = /(مش\s+مهم\s+السعر|مش\s+مهم\s+الفلوس|مش\s+مهم\s+الميزانيه|مهما\s+كان|اي\s+سعر|ignore\s+budget|شوف\s+الطقم|الطقم\s+كامل|خليه\s+كامل)/.test(ps);
+    q.restock = /(هيرجع\s+تاني|هيجي\s+تاني|هيتوفر\s+تاني|هيتوفر\s+امتي|هتنزلوا\s+تاني|هتعملوا\s+دروب|دروب\s+جديد|ريستوك|restock|يرجع\s+تاني|ينزل\s+تاني|هينزل\s+تاني|هيجي\s+تاني|مش\s+موجود\s+هيجي|في\s+حاجه\s+هتنزل|ميعاد\s+الدروب|هتغيروا\s+الدروب|دروب\s+تاني|نفسي\s+في\s+حاجه\s+نفدت|امتي\s+هيتوفر|امتي\s+هيرجع|امتي\s+هيجي)/.test(ps);
+    q.exclude = /(حاجه\s+تانيه|حاجه\s+تاني|حاجه\s+اخري|حاجه\s+غيره|غير\s+ده|غير\s+دي|غير\s+دا|مش\s+ده|مش\s+دي|مش\s+دا|مش\s+عاجبني|مش\s+عاجباني|مش\s+عاجبنيش|مش\s+حلو|وحش|مش\s+حابب\s+ده|بديل|بديله|غيره|غيرها|تاني|تانيه|تانية|next|another|other|different|something\s+else)/.test(ps);
+    if (q.restock) q.exclude = false;
+    q.single = /(قطعه\s+واحده|قطعه\s+واحدة|قطعه\s+بس|قطعة\s+واحدة|قطعة\s+بس|حاجه\s+واحده|حاجة\s+واحدة|مش\s+لوك|بلاش\s+لوك|هودي\s+بس|تيشيرت\s+بس|تيشرت\s+بس|one\s+piece|single\s+item|بس\s+قطعه|قطعه\s+فقط)/.test(s);
+    const notExpensive = /(مش\s+غالي|ميكونش\s+غالي|مش\s+غاليه|ميكونش\s+غاليه|مش\s+عاليه|بسعر\s+معقول|سعر\s+معقول)/.test(ps);
+    const notCheap = /(مش\s+رخيص|مش\s+رخيصه|ميكونش\s+رخيص|ميكونش\s+اوفر|مش\s+اوفر)/.test(ps);
+    q.cheap = (/(ارخص|رخيص|رخيصه|علي\s+قدي|علي\s+القد|علي\s+قد\s+الايد|علي\s+اد\s+الايد|قليل|cheap|cheaper|economical|اوفر|ميزانيه\s+محدوده|ميزانيتي\s+محدوده)/.test(ps) && !notCheap) || notExpensive;
+    q.premium = (/(اغلي|اغلى|فخمه|افخم|فخامه|بريميوم|premium|luxury|statement|لوك\s+فخم|حاجه\s+غاليه|حاجه\s+غالية|غالي|غاليه|غالى|عايز\s+فخم)/.test(ps) || notCheap) && !notExpensive;
+    q.compare = /(الفرق|فرق\s+بين|فرق\s+ايه|ايه\s+الفرق|قارن|مقارنه|مقارنة|compare|difference|ايه\s+الاحسن|ايه\s+احسن|ايه\s+الافضل|ايه\s+افضل|مين\s+احسن|مين\s+الاحسن|مين\s+افضل|مين\s+الافضل|احسن\s+ايه|افضل\s+ايه)/.test(ps);
+    q.why = /(^|\s)ليه(?=\s|$|[،.!؟?])|ازاي\s+اخترت|سبب\s+الاختيار|(^|\s)why(?=\s|$|[,.!?])|(^|\s)ليه\s+(ده|دي)(?=\s|$|[،.!؟?])|لماذا|اشرحلي|اشرحيلي/.test(ps);
+    q.priceAsk = /(?:^|\s)(?:بكام|بكم|السعر|سعره|سعرها|الاسعار|اسعار|price|cost|تمن|الثمن)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(كام\s+سعر|سعره\s+كام|سعرها\s+كام|السعر\s+كام|how\s+much|بكام\s+ده|بكام\s+دي|بكام\s+ده|بكام\s+دي)/.test(ps);
+    q.colorsAsk = /(?:^|\s)(?:الالوان|الوان|colors)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(ايه\s+الالوان|ايه\s+الوان|الوان\s+متاحه|الوان\s+القطع|لون\s+متاح|اللون\s+المتاح|what\s+colors|الوانكم)/.test(ps);
+    q.wants = /(^|\s)(عايز|عاوزه|عاوز|عاوزة|نفسي|حابب|حابه|محتاج|محتاجه|محتاجين|ابغي|نحب|اريد|want|need)(?=\s|$|[،,.!؟?])/.test(ps);
+    q.help = /(^|\s)(ساعدني|ساعدوني|ساعديني|محتاج\s+مساعده|محتاجه\s+مساعده|help|مش\s+عارف|مش\s+عارفه|محتار|محتاره|انصحني|انصحيني|شور\s+عليا|شوري|دلني|دليني|اقترح|اقترحي|اقترحلي|اقترحيلي|رشحلي|رشحيلي|رشح|اقولي|قوليلي|قولي\s+لي|ممكن\s+تساعديني|ممكن\s+تساعدني|شوفلي|شوف\s+لي)(?=\s|$|[،,.!؟?])/.test(ps);
 
     // Budget
-    const rangeM = ps.match(/(?:من|بين|في\s+حدود|حدود|ميزانيه|ميزانيتي)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})\s*(?:ل|الي|الى|و|[-–])\s*(\d{3,5})/);
+    const rangeM = ps.match(/(?:من|بين|في\s+حدود|حدود|ميزانيه|ميزانيتي)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})\s*(?:ل|الي|الى|و|[-–])\s*(\d{3,5})/) ||
+      ps.match(/(?:^|\s)(\d{3,5})\s*(?:ل|الي|الى|[-–])\s*(\d{3,5})(?=\s|$|[،,.!؟?])/);
     if (rangeM) {
       const a = Number(rangeM[1]);
       const b = Number(rangeM[2]);
       if (a >= 200 && b <= 50000 && a < b) { q.budget = b; q.budgetMin = a; }
     }
     if (!q.budget) {
-      const kM = ps.match(/(?:^|\s)(?:ب|في|حوالي|تحت|لحد|اقل من)?\s*(\d+(?:[.,]\d+)?)?\s*(?:الف|k)(?=\s|$|[,،.!؟?])/);
+      const kM = ps.match(/(?:^|\s)(?:ب|في|حوالي|تحت|لحد|اقل\s+من)?\s*(\d+(?:[.,]\d+)?)?\s*(?:الف|k)(?=\s|$|[,،.!؟?])/);
       if (kM) {
         const n = Math.round((kM[1] ? Number(kM[1].replace(",", ".")) : 1) * 1000);
         if (n >= 250 && n <= 50000) q.budget = n;
       }
     }
     if (!q.budget) {
-      const kw = ps.match(/(?:ميزانيه|ميزانيتي|في حدود|بحدود|حدود|لحد|تحت|اقل من|اقل|معايا|budget|under|max|ب)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})/);
+      if (/(?:^|\s)(?:ب|في|حوالي|تحت|لحد|اقل\s+من)?\s*(?:الفين|الفان)(?=\s|$|[،,.!؟?])/.test(ps)) q.budget = 2000;
+      else if (/(?:تلاته|تلات|ثلاثه|ثلاث)\s*الاف/.test(ps)) q.budget = 3000;
+      else if (/(?:اربعه|اربع)\s*الاف/.test(ps)) q.budget = 4000;
+      else if (/(?:خمسه|خمس)\s*الاف/.test(ps)) q.budget = 5000;
+      else if (/(?:سته|ست)\s*الاف/.test(ps)) q.budget = 6000;
+      else if (/(?:عشره|عشر)\s*الاف/.test(ps)) q.budget = 10000;
+    }
+    if (!q.budget) {
+      const kw = ps.match(/(?:ميزانيه|ميزانيتي|في\s+حدود|بحدود|حدود|لحدود|لحد|تحت|اقل\s+من|اقل|معايا|مش\s+اكتر\s+من|بحد\s+اقصي|budget|under|max|ب)\s*(?:حوالي|تقريبا)?\s*(\d{3,5})/);
       if (kw) {
         const n = Number(kw[1]);
-        if (n >= 100 && n <= 50000) q.budget = n;
+        if (n >= 100 && n <= 50000 && !(n >= 2023 && n <= 2027)) q.budget = n;
       }
     }
     if (!q.budget) {
       const cur = ps.match(/(\d{3,5})\s*(?:جنيه|ج|egp|le|pounds?)/);
       if (cur) {
         const n = Number(cur[1]);
-        if (n >= 100 && n <= 50000) q.budget = n;
+        if (n >= 100 && n <= 50000 && !(n >= 2023 && n <= 2027)) q.budget = n;
       }
     }
     if (!q.budget && !q.budgetMin) {
       const any = ps.match(/(?:^|\s)(\d{3,5})(?=\s|$|[,،.!؟?])/);
       if (any) {
         const n = Number(any[1]);
-        if (n >= 250 && n <= 5000 && !(n >= 2024 && n <= 2026)) q.budget = n;
+        if (n >= 250 && n <= 5000 && !(n >= 2023 && n <= 2027)) q.budget = n;
       }
     }
 
     // Size
-    const size = parseSize(s);
+    let size = parseSize(s);
+    if (!size && /(?:مقاس\s*(?:اكبر|كبير\s*اوي)|اكبر\s*مقاس)/.test(s)) size = "XL";
+    if (!size && /(?:مقاس\s*اصغر|اصغر\s*مقاس)/.test(s)) size = "M";
+    if (!size) {
+      const wordSize = s.match(/(?:مقاسي?|مقاس|فيه|عندكم|عايز|عاوزه|محتاج|نفسي|ينفع|يلبس|لبسي|القطعه|التيشيرت|الهودي|قطعه)\s*(?:مقاس\s*)?(صغير|وسط|متوسط|كبير)(?=\s|$|[،,.!؟?])/);
+      if (wordSize) size = wordSize[1] === "صغير" ? "S" : wordSize[1] === "كبير" ? "L" : "M";
+    }
     if (size) {
       if (["M", "L", "XL"].includes(size)) q.size = size;
       else q.sizeUnsupported = size;
@@ -406,22 +555,37 @@
       if (inferred) { q.size = inferred; q.sizeFromBody = true; }
     }
 
-    // Type / color / style (prefix-aware + understands "مش/بلاش/بدون ...")
-    for (const [key, cfg] of Object.entries(TYPE_RES)) if (cfg.re.test(ps)) q.types.push(key);
+    // Type / color / style (prefix-aware + typo-tolerant fuzzy tokens + understands "مش/بلاش/بدون ...")
+    for (const [key, cfg] of Object.entries(TYPE_RES)) if (cfg.re.test(geoFree)) q.types.push(key);
+    for (const tok of toks) {
+      const k = matchTypeToken(tok);
+      if (k && !q.types.includes(k)) q.types.push(k);
+    }
     q.type = q.types[0] || null;
 
-    for (const [key, cfg] of Object.entries(COLOR_RES)) if (cfg.re.test(ps)) q.colors.push(key);
+    for (const [key, cfg] of Object.entries(COLOR_RES)) if (cfg.re.test(geoFree)) q.colors.push(key);
+    for (const tok of toks) {
+      const k = matchColorToken(tok);
+      if (k && !q.colors.includes(k)) q.colors.push(k);
+    }
     q.color = q.colors.find((c) => SUPPORTED_COLORS.has(c)) || null;
     q.unsupportedColors = q.colors.filter((c) => !SUPPORTED_COLORS.has(c));
     if (!q.color && q.unsupportedColors.length) q.unsupportedColor = q.unsupportedColors[0];
 
     for (const [key, cfg] of Object.entries(STYLE_RES)) {
-      const phraseHit = (STYLE_PHRASES[key] || []).some((re) => re.test(ps));
-      if (cfg.re.test(ps) || phraseHit) q.styles.push(key);
+      const phraseHit = (STYLE_PHRASES[key] || []).some((re) => re.test(geoFree));
+      if (cfg.re.test(geoFree) || phraseHit) q.styles.push(key);
+    }
+    for (const tok of toks) {
+      if (tok === "هديه" || tok === "هدايا") continue; // gift, not "هادية"
+      const k = matchStyleToken(tok);
+      if (k && !q.styles.includes(k)) q.styles.push(k);
     }
 
-    // Product-name aliases ("الكاليجرافي" / "الباروك" / "الجرافيك")
-    for (const a of PRODUCT_ALIASES) if (a.re.test(ps)) q.productIds.push(a.id);
+    // Product-name aliases ("الكاليجرافي" / "الباروك" / "الجرافيك") + typo tolerance
+    for (const a of PRODUCT_ALIASES) {
+      if (a.re.test(geoFree) || toks.some((t) => fuzzyWordsMatch(t, a.words, 4))) q.productIds.push(a.id);
+    }
     q.productId = q.productIds[0] || null;
 
     // Combo / look
@@ -433,23 +597,120 @@
       /(^|\s)(ولا|ام|او|vs)(\s|$)/.test(ps)) q.compare = true;
 
     // Policy-ish intents
-    q.track = /(تتبع|تراك|track|order status|فين اوردر|فين الاوردر|فين طلبي|فين شحنتي|وصل فين|حاله الاوردر|حاله اوردر|الشحنه فين|شحنتي|رقم الاوردر)/.test(ps);
-    q.returns = /(استرجاع|استبدال|ارجاع|ترجيع|return|exchange|refund|فلوسي)/.test(ps);
+    q.track = /(تتبع|تراك|track|order status|فين اوردر|فين الاوردر|فين طلبي|طلبي فين|فين الطلب|الطلب فين|فين شحنتي|وصل فين|وصل ولا لسه|حاله الاوردر|حاله اوردر|حاله الطلب|الشحنه فين|شحنتي|رقم الاوردر|رقم الطلب|اوردرى|اوردرى فين|طلبي|تتبع الطلب|track order)/.test(ps);
+    q.returns = /(استرجاع|استبدال|استبدل|ابدلها|ابدله|تبديل|ارجاع|ترجيع|ريفاند|return|exchange|refund)/.test(ps) ||
+      /(?:ارجع|ترجع|هترجع)\s+(?:ال)?(?:قطعه|طلب|اوردر|منتج|حاجه)/.test(ps) ||
+      /(رجع|رجعلي|ترجع|هترجع|استرجع|استرداد|refund).*(فلوس|مبلغ|قيمه)|(فلوسي|مبلغي|قيمه\s+الطلب).*(رجع|ترجع|هترجع|رجعت|استرجع|استرداد)|(?:عايز|عاوز|عاوزه|هات|رجعولي|رجعولى)\s+فلوسي/.test(ps);
     q.shipping = /(شحن|توصيل|شيبينج|delivery|shipping|رسوم|بيوصل|بتوصلوا|بتوصلو|محافظات|كل مصر|جميع المحافظات)/.test(ps) ||
       (/(اسكندريه|القاهره|الجيزه)/.test(ps) && /(بتوصلوا|بتوصلو|توصلوا|الشحن|توصيل|رسوم|كام|ازاي)/.test(ps));
-    q.payment = /(دفع|فودافون|محفظه|انستاباي|instapay|كاش|cod|فيزا|ماستركارد|تحويل|ادفع|payment|wallet|vodafone)/.test(ps);
+    q.payment = /(دفع|فودافون|محفظه|انستاباي|instapay|كاش|cod|فيزا|ماستركارد|كارت|كارد|كروت|بطاقه|بطاقات|credit|debit|card|تحويل|ادفع|payment|wallet|vodafone)/.test(ps);
     q.contact = /(تواصل|واتساب|whatsapp|انستجرام|instagram|تيك توك|tiktok|contact|رقمكم|رقم المتجر)/.test(ps);
     q.ordering = /(ازاي اطلب|اعمل اوردر|اعمل طلب|اطلب اوردر|اطلب ازاي|طريقه الطلب|خطوات الطلب|how to order|order steps|ازاي اعمل طلب|ازاي اشتري|طريقه الشراء|ازاي بطلب)/.test(ps);
     q.sizeQuestion =
-      /(المقاسات|مقاسات|جدول المقاسات|مقاس ايه|المقاس كام|مقاس كام|الفيت|فيت|size guide|مقاس ايه)/.test(ps) ||
-      (/(^|\s)مقاس/.test(ps) && /(كام|ايه|قد\s*ايه|قد\s*اي|يساوي|سم)/.test(ps));
+      /(المقاسات|مقاسات|جدول المقاسات|مقاس ايه|المقاس كام|مقاس كام|مقاس\s+(?:s|m|l|xl|xxl)\s+(?:كام|ايه|قد\s*ايه)|اعرف\s+مقاسي|مقاسي\s+(?:ايه|كام|قد\s*ايه)|اختار\s+مقاس|انسب\s+مقاس|المقاس\s+المناسب|مقاس\s+مناسب|الفيت|فيت|size guide)/.test(ps) ||
+      (/(^|\s)مقاس/.test(ps) && /(قد\s*ايه|قد\s*اي|يساوي|سم|ايه\s+المقاس|المقاس\s+ايه|مقاس\s+ايه)/.test(ps));
     q.fabric = /(خامه|قطن|جوده|فليس|fleece|cotton|quality|خامات|الخامه)/.test(ps);
     q.fabricAsk = q.fabric && !/(^|\s)(عايز|عاوزه|عاوز|عاوزة|حابب|حابه|نفسي|رشحلي|رشحيلي|اقترح|اقترحي)(?=\s|$|[،,.!؟?])/.test(ps);
     q.promo = /(^|\s)(خصم|خصومات|كوبون|كوبونات|عروض|تخفيض|تخفيضات|offer|offers|discount|discounts|coupon|coupons|promo|promotion)(?=\s|$|[،,.!؟?])/.test(ps) ||
       (/(^|\s)عرض(?=\s|$|[،,.!؟?])/.test(ps) && !/عرض\s+كل\s+القطع/.test(ps) && !/اعرض/.test(ps));
     q.identity = /(مين انت|مين انتي|اسمك|انت مين|انتي مين|بوت|bot|ذكاء|who are you|what are you)/.test(ps);
     q.catalog = /(عندكم ايه|عندكو ايه|المنتجات|الكولكشن|الدروب|ايه الجديد|الجديد|القطع المتاحه|المتاح|المتوفر|الموجود|كل القطع|اعرض القطع|كل حاجه|كل حاجة|show all|all products|catalog|collection|products|فيه ايه)/.test(ps);
-    q.design = /(ديزاين|تصميم|اشكال|شكل|ستايل|موضه|فاشون|ترند|شياكه|design|fashion)/.test(ps);
+    q.design = /(ديزاين|تصميم|اشكال|شكل|ستايل|موضه|فاشون|ترند|شياكه|جديد|جديده|جديدة|new\s+arrivals|design|fashion)/.test(ps);
+
+    /* ---------- Expanded understanding: fuzzy intents, policies, availability, cart, small talk ---------- */
+    const fuzzy = (words) => toks.some((t) => fuzzyWordsMatch(t, words, 3));
+    if (!q.shipping && fuzzy(["شحن", "توصيل", "شيبينج"])) q.shipping = true;
+    if (!q.returns && fuzzy(["استرجاع", "استبدال", "ارجاع", "ترجيع", "ريفاند"])) q.returns = true;
+    if (!q.payment && fuzzy(["دفع", "فودافون", "انستاباي", "محفظه"])) q.payment = true;
+    if (!q.contact && fuzzy(["واتساب", "انستجرام"])) q.contact = true;
+    if (!q.sizeQuestion && toks.some((t) => fuzzyWordsMatch(t, ["المقاسات", "مقاسات"], 4))) q.sizeQuestion = true;
+    if (!q.fabric && toks.some((t) => fuzzyWordsMatch(t, ["خامه", "قطن", "جوده"], 4))) q.fabric = true;
+    q.fabricAsk = q.fabric && !/(^|\s)(عايز|عاوزه|عاوز|عاوزة|حابب|حابه|نفسي|رشحلي|رشحيلي|اقترح|اقترحي)(?=\s|$|[،,.!؟?])/.test(ps);
+
+    // Delivery timing + governorate
+    for (const key of Object.keys(GOV_MAP)) {
+      if (new RegExp(`${AR_PREFIX}${escapeReg(key)}(?=\\s|$|[،,.!؟?])`).test(ps)) { q.gov = GOV_MAP[key]; break; }
+    }
+    if (!q.gov) {
+      for (const [alias, gov] of Object.entries(CITY_ALIASES)) {
+        if (new RegExp(`${AR_PREFIX}${escapeReg(alias)}(?=\\s|$|[،,.!؟?])`).test(ps)) { q.gov = gov; break; }
+      }
+    }
+    q.deliveryTime = /(كام\s+يوم|مده\s+(?:الشحن|التوصيل|الاوردر)|مدة\s+(?:الشحن|التوصيل)|مواعيد\s+(?:ال)?(?:شحن|توصيل)|التوصيل\s+(?:في\s+)?كام|الشحن\s+في\s+كام|بياخد\s+وقت|بياخد\s+كام|ياخد\s+وقت|يوصل\s+امتي|يوصل\s+امتى|هيوصل\s+امتي|هتوصل\s+امتي|امتي\s+يوصل|امتى\s+يوصل|امتي\s+هيوصل|هوصل\s+امتي|delivery\s+time|how\s+long|how\s+many\s+days|نفس\s+اليوم|same\s+day|شحن\s+سريع|توصيل\s+سريع)/.test(ps) ||
+      (/(شحن|توصيل|شيبينج)/.test(ps) && /(امتي|امتى|متى|قد\s+ايه|وقت|مده|مدة|اسرع|سريع)/.test(ps));
+
+    q.care = /(غسيل|اغسل|اغسله|غسلها|غسل|العنايه|عنايه|نظافه|تنظيف|مكواه|كوي|يكوي|wash|care\s+instructions|dry\s+clean|تلف\s+بعد\s+الغسيل|باظ\s+بعد\s+الغسيل)/.test(ps);
+    q.privacy = /(خصوصيه|privacy|بياناتي|بياناتى|بيانات|معلوماتي|معلوماتى|امان\s+البيانات|تسريب|بتبيعوا\s+بيانات|بتاخدوا\s+بياناتي|data\s+privacy)/.test(ps);
+    q.hours = /(مواعيد|مواعيدكم|مواعيد\s+العمل|ساعات\s+العمل|ساعه\s+كام|بتشتغلوا\s+امتي|بتفتحوا\s+امتي|تفتحوا\s+امتي|بتقفلوا\s+امتي|امتي\s+تردوا|بتردوا\s+امتي|الرد\s+امتي|working\s+hours|open\s+hours|شغالين\s+امتي|متواجدين\s+امتي|بتواجدوا\s+امتي)/.test(ps);
+    q.storeInfo = /(فروع|فرع|عنوانكم|عنوان\s+المحل|مكانكم|مكان\s+المتجر|فيها\s+فرع|عندكم\s+فرع|محل\s+فيزيائي|في\s+فرع|فين\s+المحل|فين\s+مكانكم|مين\s+انتو|مين\s+انتم|عن\s+المتجر|عن\s+البراند|عن\s+kreezz|براند\s+ايه|شركه\s+ايه|بتصنعوا\s+فين|مصنع|store\s+location|physical\s+store|about\s+kreezz)/.test(ps) ||
+      (/(^|\s)(المتجر|المحل|البراند|براند|kreezz|كريز)(?=\s|$|[،,.!؟?])/.test(ps) && /(ايه|فين|مين|ازاي|عرفت|بتاع|بتاعه)/.test(ps));
+    q.gift = /(هديه|اهديه|اهديله|اهدي|عايز\s+اهدى|عاوزه\s+اهدى|اجيب\s+هديه|هديه\s+لحد|جيفت|gift|present\s+for|عيد\s+ميلاد|عيد\s+جواز|ذكرى\s+جواز|anniversary|birthday)/.test(ps);
+    q.wholesale = /(جمله|بالجمله|جملة|كميات|كميه\s+كبيره|توزيع|بسعر\s+الجمله|wholesale|bulk\s+order|reseller|دروب\s+شوبينج|دروبشيبينج|dropshipping|شراكه|شراكات|تعاون|b2b)/.test(ps);
+    q.restock = q.restock || /(ينزل\s+دفعه|دفعه\s+جديده|هينزل\s+حاجه\s+جديده|drop\s+جديد|new\s+drop|امتي\s+الدروب|امتى\s+الدروب)/.test(ps);
+    q.cancelOrder = /(الغي\s+(?:ال)?(?:طلب|اوردر|اوردرى|طلبي)|الغاء\s+(?:ال)?(?:طلب|اوردر)|عايز\s+الغي|عاوزه\s+الغي|ممكن\s+الغي|cancel\s+(?:my\s+)?order|تعديل\s+(?:ال)?(?:طلب|اوردر)|تغيير\s+(?:ال)?(?:طلب|اوردر)|عدل\s+(?:ال)?(?:طلب|اوردر)|اعدل\s+(?:ال)?(?:طلب|اوردر|اوردرى|طلبي)|اغير\s+(?:ال)?(?:عنوان|رقم|طلب|اوردر|اوردرى|طلبي)|ممكن\s+اعدل|عايز\s+اعدل|modify\s+order|change\s+(?:my\s+)?address|هغير\s+العنوان|تعدلوا\s+العنوان)/.test(ps);
+    if (q.cancelOrder && !/(فين|وصل|تتبع|track)/.test(ps)) q.track = false;
+
+    // Cart management
+    q.cartClear = /(?:امسح|مسح|فضي|فرغ|الغي)\s+(?:ال)?سله/.test(ps) ||
+      /(?:امسح|مسح|فضي|فرغ|الغي|شيل)\s+كل\s+(?:حاجه|حاجة|اللي|القطع|الكل)\s*(?:من|في)?\s*(?:ال)?سله/.test(ps) ||
+      /شيل\s+(?:ال)?سله/.test(ps) ||
+      /(?:clear|empty)\s+(?:the\s+)?cart/.test(ps);
+    q.removeCart = /(?:شيل|شيله|شيلها|شيلهم|احذف|احذفه|احذفها|امسح|امسحه|امسحها|اخرج|طلع|شيلوا|احذفوا)\s+.*(?:من\s+)?(?:ال)?سله|(?:ال)?سله\s+.*(?:شيل|احذف|امسح)|remove\s+.*(?:from\s+)?cart|delete\s+.*cart/.test(ps);
+    if (q.cartClear) q.removeCart = false;
+    const cartHow = /(?:^|\s)(?:ازاي|ازاى|طريقه|طريقة|خطوات|how)(?=\s|$|[،,.!؟?])/.test(ps);
+    if (cartHow && (q.cartClear || q.removeCart)) {
+      q.cartClearHelp = q.cartClear ? "clear" : "remove";
+      q.cartClear = false;
+      q.removeCart = false;
+    }
+    q.cartTotal = /(اجمالي\s+(?:ال)?سله|حساب\s+(?:ال)?سله|السله\s+بكام|الاوردر\s+بكام|اجمالي\s+(?:ال)?طلب|total|كام\s+الحساب|الحساب\s+كام|احسبلي|السله\s+وصلت\s+كام|طلبي\s+بكام|اوردرى\s+بكام)/.test(ps);
+    q.cartAsk = q.cartTotal || (
+      /(?:^|\s)(?:السله|سله|cart)(?=\s|$|[،,.!؟?])/.test(ps) &&
+      !q.add && !q.removeCart && !q.cartClear && !/(امسح|فضي|فرغ|شيل|احذف|الغي|اضف|ضيف|حط|زود)/.test(ps)
+    );
+    q.checkout = /(اكد\s+(?:ال)?(?:طلب|اوردر)|تاكيد\s+(?:ال)?(?:طلب|اوردر)|اكمل\s+(?:ال)?(?:طلب|اوردر)|كمل\s+(?:ال)?(?:طلب|اوردر)|اعمل\s+(?:اوردر|طلب)|اطلب\s+دلوقتي|اطلب\s+الاوردر|checkout|confirm\s+(?:the\s+)?order|place\s+order|يلا\s+نطلب|خلص\s+(?:ال)?طلب|اشتري\s+دلوقتي)/.test(ps);
+    if (q.checkout && /(ازاي|إزاي|طريقه|طريقة|خطوات|how)/.test(ps)) q.checkout = false;
+
+    // Stock / availability ("فيه مقاس L؟" / "فيه أسود؟" / "موجود؟")
+    q.stockAsk = !q.catalog && !q.add && !q.removeCart && !q.cartClear && !q.cartAsk && (
+      /(?:^|\s)(?:فيه|فيهو|عندكم|عندكو|متوفر|متوفره|موجود|موجوده|متاح|متاحه|لسه\s+موجود|لسه\s+متوفر|خلص|خلصت|نفد|نفدت|مش\s+موجود|مش\s+متوفر|available|in\s+stock|sold\s+out)(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(?:^|\s)باقي(?:\s|$|[،,.!؟?])/.test(ps) ||
+      /(?:^|\s)في\s+(?:مقاس|لون)/.test(ps)
+    );
+    if (q.stockAsk && !(q.size || q.sizeUnsupported || q.color || q.unsupportedColor || q.productId || q.type)) {
+      const filler = /^(?:فيه|فيهو|عندكم|عندكو|متوفر|متوفره|موجود|موجوده|متاح|متاحه|لسه|باقي|خلاص|خلص|خلصت|نفد|نفدت|مش|يا|ترى|هو|هي|ده|دي|دا|كده|منه|منها|كام|حاجه|حاجة|قطعه|قطعة|في|لحد|الان|دلوقتي|دلوقت|ممكن|اعرف|لو|سمحت|بليز|please|available|in|stock|sold|out)$/;
+      const bare = toks.filter((t) => !filler.test(t));
+      if (bare.length) q.stockAsk = false;
+    }
+
+    // Suitability follow-ups ("ينفع للشتا؟" / "ينفع للفرح؟")
+    q.suit = /(?:^|\s)(?:ينفع|تنفع|يناسب|تناسب|مناسب|مناسبه|تمشي|ماشي|يلبس|تلبس|لائق|لائقه)\s+(?:لل|ل|في|مع|علي|على|للبس|للخروج)/.test(ps) ||
+      /^(?:هو|هي|ده|دي|دا|القطعه|التيشيرت|الهودي|اللوك|الطقم)?\s*(?:ينفع|يناسب|مناسب)(?:\s|$|[؟?])/.test(s);
+
+    // Occasion context
+    if (/عيد\s+ميلاد|birthday/.test(ps)) q.occasion = null;
+    else if (/(^|\s)(?:العيد|عيد)(?=\s|$)/.test(ps)) q.occasion = "eid";
+    else if (/(فرح|خطوبه|زفاف|كتب\s+كتاب|حفله|مناسبه|ديت|عزومه|عشاء|سهره|انترفيو|مقابله|رسمي|فورمال|wedding|party|date|formal|interview|engagement)/.test(ps)) q.occasion = "formal";
+    else if (/(تصوير|فوتوسيشن|فوتو|photoshoot|تريند)/.test(ps)) q.occasion = "photo";
+    else if (/(سفر|رحله|مصيف|اجازه|vacation|travel|trip)/.test(ps)) q.occasion = "travel";
+    else if (/(جيم|رياضه|تمرين|workout|gym)/.test(ps)) q.occasion = "gym";
+    else if (/(جامعه|كليه|مدرسه|محاضره|school|college|university)/.test(ps)) q.occasion = "uni";
+    else if (/(شغل|مكتب|office)/.test(ps)) q.occasion = "work";
+    else if (/(خروجه|خروج|قهوه|كافيه|فسحه|نزهه|مشوار|outing|hangout)/.test(ps)) q.occasion = "hangout";
+    if (q.occasion) {
+      for (const st of (OCCASION_STYLES[q.occasion] || [])) {
+        if (!q.styles.includes(st)) q.styles.push(st);
+      }
+    }
+
+    q.gender = /(رجالي|رجالى|حريمي|حريمى|نسائي|ولادي|للرجاله|للرجال|للستات|للنساء|للشباب|للبنات|للولاد|للاطفال|ينفع\s+للبنات|ينفع\s+للشباب|ينفع\s+للرجالة|ينفع\s+للستات|للجنسين)/.test(ps) ||
+      /(?:^|\s)(?:unisex|men|women|kids|gender)(?=\s|$|[,.!?])/.test(ps);
+    q.authentic = /(اصلي|اصليه|اوريجينال|original|مضمون|مضمونه|تقليد|كوبي|copy|replica|replica\s+brand)/.test(ps);
+    q.haggle = /(فصال|فاصل|خصملي|خصم\s+لي|نقص\s+السعر|نزل\s+السعر|اخر\s+سعر|اوفر\s+لي|ممكن\s+اوفر|غالي\s+اوي|غالي\s+عليا|غاليه\s+عليا|غالي\s+علينا|best\s+price|lower\s+price|cheaper\s+price|haggle|negotiate|discount\s+for\s+me|زود\s+الخصم|ممكن\s+تخفيض|تخفيض\s+اكتر|خصم\s+اكتر)/.test(ps);
+    if (q.haggle) q.premium = false;
+
+    q.help = q.help || /(بتعرفي\s+تساعديني\s+في\s+ايه|بتساعدي\s+في\s+ايه|ايه\s+اللي\s+بتعمليه|قدراتك|بتعرفي\s+ايه|تقدرى\s+تعملي\s+ايه|تقدر\s+تعمل\s+ايه|ازاي\s+تساعديني|help\s+me|what\s+can\s+you\s+do|بتساعديني\s+في\s+ايه|تساعديني\s+في\s+ايه|تقدر\s+تساعدني|تقدر\s+تساعديني|بتقدر\s+تساعدني|بتقدر\s+تساعديني|تساعدني\s+في|تساعديني\s+في)/.test(ps);
+    q.ack = /^(?:تمام|اوك|اوكي|اوكيه|ماشي|حسنا|خلاص|طيب|ادينا|ok|okay|done|cool|تمام\s+كده|ماشي\s+كده|طيب\s+كده|حلو\s+كده|تمام\s+شكرا|طيب\s+شكرا)(?:\s+(?:يا\s+كريزه|كريزه|بس|كده|جميله|يا\s+جميله))*$/.test(ps);
     return q;
   }
 
@@ -494,6 +755,12 @@
     }
     if (q.styles.length) state.styles = q.styles.filter((st) => !q.neg.styles.includes(st));
     else state.styles = state.styles.filter((st) => !q.neg.styles.includes(st));
+
+    if (q.reset || q.surprise) state.occasion = null;
+    else if (q.occasion) state.occasion = q.occasion;
+    else if (q.type || q.color || q.unsupportedColor || q.styles.length || q.productId || q.budget || q.combo || q.single || q.neg.types.length || q.neg.colors.length || q.neg.styles.length) {
+      state.occasion = null;
+    }
 
     // Product-name alias: focus on that piece and drop previous look filters unless specified now.
     if (q.productId) {
@@ -574,6 +841,14 @@
     if (state.budgetMin) sc += p.price >= state.budgetMin ? 2 : -2;
     if (state.cheap) sc += Math.max(0, 1600 - p.price) / 150;
     if (state.premium) sc += p.price / 300 + (p.tags.includes("limited") ? 2 : 0);
+    if (state.occasion) {
+      for (const st of (OCCASION_STYLES[state.occasion] || [])) {
+        if (p.tags.includes(st)) sc += st === "clean" ? 3 : 2;
+      }
+      if (state.occasion === "formal" && p.type === "hoodie") sc -= 3;
+      if (state.occasion === "photo" && p.tags.includes("graphic")) sc += 2;
+      if (state.occasion === "gym" && p.type === "hoodie") sc -= 2;
+    }
     if (p.tags.includes("limited") && !state.cheap) sc += 0.6;
     if (p.stock > 0 && p.stock <= 5) sc += 0.3;
     // Keyword hits from the raw query (useful for future product names/notes)
@@ -606,6 +881,11 @@
       else bits.push(`سعره ${p.price} جنيه جوه ميزانيتك`);
     }
     if (state.productId && p.id === state.productId) bits.push("دي القطعة اللي قصدتها بالاسم");
+    if (state.occasion && OCCASION_REASONS[state.occasion] && (OCCASION_STYLES[state.occasion] || []).some((st) => p.tags.includes(st))) {
+      const occWords = { formal: ["مناسبات", "فرح"], eid: ["عيد"], photo: ["تصوير"], travel: ["سفر"], gym: ["جيم", "رياضه"], uni: ["جامعه", "مدرسه"], work: ["شغل"], hangout: ["خروجات", "خروجه"] }[state.occasion] || [];
+      if (!bits.some((b) => occWords.some((w) => b.includes(w)))) bits.push(OCCASION_REASONS[state.occasion]);
+    }
+    if (q.gift) bits.push("مناسب كهدية");
     if (state.premium) bits.push("أفخم قطعة في الدروب الحالي");
     if (state.cheap && !state.premium) bits.push("أرخص اختيار متاح");
     if (p.stock <= 6) bits.push(`متبقي ${p.stock} قطع بس`);
@@ -700,7 +980,7 @@
     if (!pick) return null;
 
     if (state.unsupportedColor) {
-      notes.push(`مفيش لون ${COLOR_LABELS[state.unsupportedColor]} في الدروب الحالي 🍒 بس ده أقرب اختيار لذوقك:`);
+      notes.push(`مفيش اللون ${COLOR_LABELS[state.unsupportedColor]} في الدروب الحالي 🍒 بس ده أقرب اختيار لذوقك:`);
     }
     if (state.sizeUnsupported) {
       notes.push(`ملحوظة: مقاس ${state.sizeUnsupported} مش متوفر حالياً؛ المقاسات المتاحة M / L / XL.`);
@@ -711,7 +991,9 @@
       if (!typeInCandidates) {
         if (typeAvailable.length) {
           const cheapestType = typeAvailable.slice().sort((a, b) => a.price - b.price)[0];
-          notes.push(`مفيش ${TYPE_AR[state.type]} داخل حدود ميزانيتك (أرخص ${TYPE_AR[state.type]} ${cheapestType.price} جنيه)، فده أقرب اختيار:`);
+          notes.push(state.budget
+            ? `مفيش ${TYPE_AR[state.type]} داخل حدود ميزانيتك (أرخص ${TYPE_AR[state.type]} ${cheapestType.price} جنيه)، فده أقرب اختيار:`
+            : `مفيش ${TYPE_AR[state.type]} تاني متاح دلوقتي (أرخص ${TYPE_AR[state.type]} ${cheapestType.price} جنيه)، فده أقرب اختيار:`);
         } else {
           notes.push(`مفيش ${TYPE_AR[state.type]} متاح حالياً في الدروب، فده أقرب اختيار:`);
         }
@@ -953,7 +1235,7 @@
 
   const RESPONSES = {
     greeting: () => ({
-      text: "أهلًا بيك في KREEZZ! أنا كريزة 🍒 مساعدتك عشان تختار لوك يليق بيك.\nتحب أرشحلك لوك كامل، ولا ندور على قطعة بلون أو ستايل معين؟",
+      text: "أهلًا بيك في KREEZZ! أنا كريزة 🍒 مساعدتك في اللوك والمقاسات والشحن والطلب.\nتحب أرشحلك لوك كامل، ولا ندور على قطعة بلون أو ستايل معين؟",
       chips: DEFAULT_CHIPS,
     }),
     thanks: () => ({
@@ -961,7 +1243,13 @@
       chips: ["رشحلي لوك 🍒", "المقاسات إيه؟", "الشحن بكام؟"],
     }),
     identity: () => ({
-      text: "أنا كريزة 🍒 مساعدة الستايل في KREEZZ!\nبساعدك تختار قطعة أو لوك كامل، أعرف المقاسات والشحن والدفع، وأقدر أضيف اختيارك للسلة على طول.\nقولي ذوقك أو ميزانيتك وأنا أرشحلك.",
+      text:
+        "أنا كريزة 🍒 مساعدة الستايل والطلبات في KREEZZ!\n" +
+        "• برشحلك قطعة أو لوك على ذوقك وميزانيتك\n" +
+        "• بساعدك تختار مقاسك من طولك ووزنك\n" +
+        "• بجاوبك عن الشحن والدفع ومواعيد التوصيل والاسترجاع والخصوصية\n" +
+        "• بضيف أو بشيل من السلة، وبقولك إجمالي طلبك\n" +
+        "قولي ذوقك أو ميزانيتك أو اسألني براحتك.",
       chips: DEFAULT_CHIPS,
     }),
     shipping: () => ({
@@ -982,7 +1270,7 @@
         "• الشحن (60 جنيه ثابت لكل أوردر): تحويل مقدم على المحفظة الإلكترونية 01276163965.\n" +
         "• ثمن المنتجات: كاش عند الاستلام.\n" +
         "• إنستاباي: قريب جداً.\n\n" +
-        "مفيش دفع أونلاين بالفيزا حالياً. الأوردر بيتسجل تلقائياً وتقدر تتابعه من صفحة تتبع الأوردر.",
+        "مفيش دفع أونلاين بالفيزا أو الكارت حالياً. الأوردر بيتسجل تلقائياً وتقدر تتابعه من صفحة تتبع الأوردر.",
       actions: [
         { label: "طرق الدفع", href: "policies.html" },
         { label: "تتبع الأوردر", href: "track.html" },
@@ -991,13 +1279,146 @@
     }),
     returns: () => ({
       text:
-        "عندك 14 يوم للاسترجاع أو الاستبدال 🍒 بشرط المنتج مايكونش تالف أو مستخدم استخدام ضار من العميل، ويكون بحالته الأصلية.\n" +
+        "عندك 14 يوم للاسترجاع أو الاستبدال 🍒 بشرط المنتج مايكونش تالف أو مستخدم استخدام ضار من العميل، ويكون بحالته الأصلية بالتاج والتغليف.\n" +
+        "ولو فيه عيب مصنع، المتجر بيستبدل القطعة أو بيرجّع قيمتها.\n" +
         "لو محتاج ترجيع أو استبدال كلّمنا على واتساب 01276163965 وهنرتب معاك الإجراء خطوة بخطوة.",
       actions: [
         { label: "سياسة الاسترجاع", href: "policies.html" },
         { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
       ],
       chips: ["الشحن بكام؟", "طرق الدفع", "المقاسات إيه؟"],
+    }),
+    delivery: (q) => {
+      const near = q.gov && GOV_NEAR.has(q.gov);
+      const govLine = q.gov
+        ? `لمحافظة ${q.gov}: التوصيل عادة ${near ? "1–3 أيام عمل" : "2–5 أيام عمل"}.`
+        : "القاهرة والجيزة: 1–3 أيام عمل · باقي المحافظات: 2–5 أيام عمل.";
+      return {
+        text:
+          `مواعيد التوصيل 🚚\n${govLine}\n` +
+          "الشحن ثابت 60 جنيه لكل الأوردرات في جميع محافظات مصر، وبيتحوّل مقدماً على المحفظة الإلكترونية 01276163965 قبل تجهيز الشحن، والباقي كاش عند الاستلام.\n\n" +
+          "مفيش رسائل واتساب تلقائية — الأوردر بيتسجل في النظام وتقدر تتابعه من صفحة تتبع الأوردر.",
+        actions: [
+          { label: "سياسة الشحن", href: "policies.html" },
+          { label: "تتبع الأوردر", href: "track.html" },
+        ],
+        chips: ["طرق الدفع", "الاسترجاع", "ازاي أطلب؟", "اعرض كل القطع"],
+      };
+    },
+    care: () => ({
+      text:
+        "نصايح عامة للحفاظ على القطع 🍒\n" +
+        "• اغسلها بماء بارد أو فاتر ومقلوبة على الظهر.\n" +
+        "• بلاش كلور أو منظفات قوية، وبلاش مجفف بحرارة عالية.\n" +
+        "• الكوي من الداخل على حرارة منخفضة، وبلاش تكوي فوق الطباعة أو النقشة مباشرة.\n" +
+        "• لو القطعة فيها نقشة أو طباعة، الغسيل اليدوي الهادي هو الأأمن.\n\n" +
+        "لو ظهر عيب مصنع في القطعة، كلّمنا واتساب 01276163965 خلال 14 يوم.",
+      chips: ["الخامات إيه؟", "الاسترجاع", "اعرض كل القطع"],
+    }),
+    privacy: () => ({
+      text:
+        "خصوصيتك تهمنا 🍒\n" +
+        "• بياناتك (الاسم، الموبايل، العنوان) بتستخدم بس لتنفيذ الأوردر والشحن مع شركة التوصيل، ومش بتتباع.\n" +
+        "• لو حابب تحذف بياناتك، كلّمنا على واتساب 01276163965.\n" +
+        "• كريزة نفسها مساعد محلي في المتصفح — مش بتبعت رسايلك ولا بياناتك لأي مكان.",
+      actions: [{ label: "سياسة الخصوصية", href: "policies.html" }],
+      chips: ["طرق التواصل", "ازاي أطلب؟", "الاسترجاع"],
+    }),
+    storeInfo: () => ({
+      text:
+        "KREEZZ متجر أونلاين للملابس في مصر 🍒\n" +
+        "مفيش فرع فيزيائي حالياً — الطلبات بتتم من الموقع والشحن متاح لكل محافظات مصر.\n" +
+        "للتواصل: واتساب 01276163965 · إنستجرام @kreezz777 · تيك توك @kreezz77.",
+      actions: [
+        { label: "واتساب", href: "https://wa.me/201276163965" },
+        { label: "Instagram", href: "https://www.instagram.com/kreezz777" },
+      ],
+      chips: ["اعرض كل القطع", "الشحن بكام؟", "طرق التواصل"],
+    }),
+    hours: () => ({
+      text:
+        "بنساعدك طول اليوم 🍒\n" +
+        "فريق الدعم بيرد عليك على واتساب 01276163965 طول اليوم، وكريزة موجودة على الموقع في أي وقت ترد عليك في اللوك والمقاسات والشحن والطلب.",
+      actions: [{ label: "كلّمنا واتساب", href: "https://wa.me/201276163965" }],
+      chips: ["طرق التواصل", "الشحن بكام؟", "رشحلي لوك 🍒"],
+    }),
+    restock: () => ({
+      text:
+        "مفيش موعد محدد معلن لنزول دفعة أو دروب جديد حالياً 🍒\n" +
+        "تابعنا على إنستجرام @kreezz777 وتيك توك @kreezz77 أو كلّمنا واتساب 01276163965 عشان تعرف أول ما أي جديد ينزل.\n" +
+        "ولو تحب أرشحلك بديل متاح دلوقتي من الدروب الحالي قولي.",
+      actions: [
+        { label: "Instagram", href: "https://www.instagram.com/kreezz777" },
+        { label: "TikTok", href: "https://www.tiktok.com/@kreezz77" },
+      ],
+      chips: ["اعرض كل القطع", "رشحلي بديل", "طرق التواصل"],
+    }),
+    wholesale: () => ({
+      text:
+        "للطلبات الكبيرة أو الجملة أو التعاون 🍒\n" +
+        "كلّمنا على واتساب 01276163965 وهنقولك المتاح والتفاصيل والكميات.",
+      actions: [{ label: "كلّمنا واتساب", href: "https://wa.me/201276163965" }],
+      chips: ["اعرض كل القطع", "طرق التواصل"],
+    }),
+    cancelOrder: () => ({
+      text:
+        "لو عايز تلغي أو تعدّل أوردرك 🍒\n" +
+        "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وهنساعدك حسب حالة الأوردر.\n" +
+        "وتقدر تتابع حالة الأوردر من صفحة «تتبع الأوردر».",
+      actions: [
+        { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
+        { label: "تتبع الأوردر", href: "track.html" },
+      ],
+      chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
+    }),
+    gender: () => ({
+      text:
+        "القطع كلها بقصات Oversized / Relaxed عملية ومريحة وتنفع للشباب والبنات (Unisex) 🍒\n" +
+        "المقاسات المتاحة حالياً M / L / XL — لو تحب أساعدك تختار مقاسك، قولي طولك ووزنك.",
+      actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      chips: ["المقاسات إيه؟", "رشحلي لوك 🍒", "اعرض كل القطع"],
+    }),
+    authentic: () => ({
+      text:
+        "القطع كلها أصلية من KREEZZ ومختارة بعناية 🍒\n" +
+        "الخامات تقيلة والتفاصيل متظبطة، ومفيش قطع مستعملة أو مقلدة. تقدر تعرف الخامة والتفاصيل من وصف كل قطعة.",
+      chips: ["الخامات إيه؟", "اعرض كل القطع", "الشحن بكام؟"],
+    }),
+    haggle: () => ({
+      text:
+        "مفيش خصم إضافي أو كوبونات شغالة حالياً 🍒 الأسعار المعروضة هي أسعار الدروب، والشحن ثابت 60 جنيه بس لكل أوردر.\n" +
+        "لو الميزانية محدودة، التيشيرتات بـ 550 جنيه والهودي بـ 1000 جنيه، وأقدر أرشحلك الأوفر أو حاجة جوه ميزانيتك.",
+      chips: ["أرخص حاجة", "عايز حاجة في حدود 600 جنيه", "اعمل لوك كامل", "اعرض كل القطع"],
+    }),
+    help: () => ({
+      text:
+        "أنا كريزة 🍒 وهقدر أساعدك في:\n" +
+        "• ترشيح قطعة أو لوك على ذوقك وميزانيتك (شتا، صيف، فرح، جامعة، شغل، خروجة...)\n" +
+        "• المقاسات واختيار مقاسك من طولك ووزنك\n" +
+        "• الشحن والدفع ومواعيد التوصيل لكل المحافظات\n" +
+        "• الاسترجاع والاستبدال والخصوصية وطرق التواصل\n" +
+        "• إضافة أو حذف من السلة، وإجمالي الطلب، وتتبع الأوردر\n\n" +
+        "جرّب تقولي: «عايز هودي للشتا» أو «فيه مقاس L؟» أو «السلة فيها إيه؟».",
+      chips: ["عايز هودي للشتا", "فيه مقاس L؟", "السلة فيها إيه؟", "الشحن بكام؟"],
+    }),
+    ack: () => state.lastIds.length ? ({
+      text: "تمام 🍒 تحب أضيف الاختيار للسلة ولا أرشحلك حاجة تانية؟",
+      chips: ["ضيفه للسلة", "عايز حاجة تانية", "اعرض كل القطع"],
+    }) : ({
+      text: "تمام 🍒 تحب أرشحلك قطعة أو لوك، ولا عندك سؤال عن المقاسات أو الشحن؟",
+      chips: ["رشحلي لوك 🍒", "المقاسات إيه؟", "الشحن بكام؟"],
+    }),
+    apology: () => ({
+      text: "ولا يهمك خالص 🍒 حصل خير! أنا موجودة أساعدك في أي حاجة — تحب أرشحلك حاجة ولا عندك سؤال؟",
+      chips: DEFAULT_CHIPS,
+    }),
+    compliment: () => ({
+      text: "ربنا يخليك 🍒 ده من ذوقك! تحب نكمّل اللوك ولا أضيفه للسلة؟",
+      chips: ["ضيفه للسلة", "رشحلي لوك 🍒", "اعرض كل القطع"],
+    }),
+    bye: () => ({
+      text: "سلام يا قمر 🍒 لو احتجت أي حاجة في اللوك أو الأوردر أنا موجودة طول الوقت. نورت KREEZZ!",
+      chips: [],
     }),
     track: () => ({
       text:
@@ -1064,12 +1485,25 @@
         "وتقدر تعمل لوك كامل (هودي + تيشيرت) لو عايز إطلالة مميزة.",
       chips: ["اعمل لوك كامل", "اعرض كل القطع", "الشحن بكام؟"],
     }),
-    fallback: () => ({
-      text:
-        "مش متأكدة إني فهمت قصدك 🍒 لكن أقدر أساعدك في: اختيار لوك أو قطعة، المقاسات، الشحن والدفع، الاسترجاع، أو تتبع الأوردر.\n" +
-        "جرّب تقولي مثلاً «رشحلي لوك» أو «عايز حاجة سودة».",
-      chips: DEFAULT_CHIPS,
-    }),
+    fallback: () => {
+      if (state.lastIds.length) {
+        const p = getInventory().find((x) => x.id === state.lastIds[0]);
+        return {
+          text:
+            `مش متأكدة إني فهمت قصدك بالظبط 🍒 بس لو سؤالك عن «${p ? p.title : "الاختيار اللي رشحتهولك"}» أقدر أقولك تفاصيله أو أضيفه للسلة، وممكن كمان أرشحلك حاجة تانية.`,
+          chips: ["ضيفه للسلة", "عايز حاجة تانية", "الشحن بكام؟", "اعرض كل القطع"],
+        };
+      }
+      return {
+        text:
+          "مش متأكدة إني فهمت قصدك بالظبط 🍒 بس أنا معاك في كل حاجة تخص KREEZZ:\n" +
+          "• أرشحلك قطعة أو لوك على ذوقك وميزانيتك\n" +
+          "• المقاسات واختيار مقاسك، والشحن والدفع والاسترجاع\n" +
+          "• السلة والطلب وتتبع الأوردر والخصوصية\n\n" +
+          "جرّب تقولي: «عايز هودي أسود» أو «فيه مقاس L؟» أو «الشحن بكام؟».",
+        chips: ["رشحلي لوك 🍒", "عايز هودي للشتا", "الشحن بكام؟", "بتقدر تساعدني في إيه؟"],
+      };
+    },
   };
 
   function mergeResponses(parts) {
@@ -1242,20 +1676,426 @@
     };
   }
 
+  function cartData() {
+    const api = store();
+    let items = [];
+    let totals = null;
+    try { items = api?.getCart?.() || []; } catch { items = []; }
+    try { totals = api?.getTotals?.() || null; } catch { totals = null; }
+    if (!Array.isArray(items)) items = [];
+    if (!totals) {
+      const qty = items.reduce((s, it) => s + (Number(it.qty) || 1), 0);
+      const subtotal = items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+      const shipping = items.length ? 60 : 0;
+      totals = { qty, subtotal, shipping, total: subtotal + shipping };
+    }
+    return { items, totals };
+  }
+
+  function cartSummaryText(items, totals) {
+    const lines = items.map((it) => {
+      const n = Number(it.qty) || 1;
+      const price = Number(it.price) || 0;
+      return `• ${it.title} — مقاس ${it.size}${n > 1 ? ` × ${n}` : ""} — ${price * n} جنيه`;
+    });
+    return `🛒 السلة فيها ${totals.qty} قطعة:\n${lines.join("\n")}\n\n` +
+      `القطع: ${totals.subtotal} جنيه\nالشحن: ${totals.shipping} جنيه\nالإجمالي: ${totals.total} جنيه`;
+  }
+
+  function cartHelpResponse(q) {
+    const text = q.cartClearHelp === "clear"
+      ? "لمسح كل القطع من السلة 🛒 افتح السلة واضغط «مسح السلة»، أو قولي «امسح السلة» وأنا أفضيها لك."
+      : "تشيل قطعة من السلة 🛒 افتح السلة واضغط علامة الحذف على القطعة، أو قولي مثلاً «شيل الهودي من السلة» وأنا أشيلها.";
+    return {
+      text,
+      actions: [{ label: "افتح السلة", action: "open-cart" }],
+      chips: ["السلة فيها إيه؟", "امسح السلة", "أكد الطلب"],
+    };
+  }
+
+  function cartResponse(q) {
+    const { items, totals } = cartData();
+    const howOpen = /(?:^|\s)(?:ازاي|ازاى|طريقه|طريقة|خطوات|how|فين|افتح)(?=\s|$|[،,.!؟?])/.test(q.s);
+    if (!items.length) {
+      if (howOpen) {
+        return {
+          text: "تقدر تفتح السلة من أيقونة السلة 🛒 فوق في الصفحة أو من الزرار اللي تحت. وهي فاضية دلوقتي — تحب أرشحلك قطعة أو لوك نحطه فيها؟",
+          actions: [{ label: "افتح السلة", action: "open-cart" }],
+          chips: ["رشحلي لوك 🍒", "اعرض كل القطع", "عايز هودي"],
+        };
+      }
+      return {
+        text: "السلة فاضية دلوقتي 🍒 تحب أرشحلك قطعة أو لوك تحطه فيها؟",
+        chips: ["رشحلي لوك 🍒", "اعرض كل القطع", "عايز هودي", "عايز تيشيرت"],
+      };
+    }
+    const summary = cartSummaryText(items, totals);
+    return {
+      text: q.cartTotal
+        ? `${summary}\n\nالشحن ثابت 60 جنيه لكل أوردر. تحب تكمّل الطلب؟`
+        : `${summary}\n\nتحب تشيل حاجة من السلة، ولا تكمّل الطلب؟`,
+      actions: [{ label: "افتح السلة", action: "open-cart" }],
+      chips: ["أكد الطلب", "الشحن بكام؟", "اعرض كل القطع"],
+    };
+  }
+
+  function cartClearResponse() {
+    const api = store();
+    const { items } = cartData();
+    if (!items.length) {
+      return {
+        text: "السلة فاضية أصلاً 🍒 تحب أرشحلك حاجة؟",
+        chips: ["رشحلي لوك 🍒", "اعرض كل القطع"],
+      };
+    }
+    let ok = false;
+    try {
+      if (typeof api?.clearCart === "function") ok = Boolean(api.clearCart());
+    } catch { ok = false; }
+    if (!ok) {
+      return {
+        text: "للأسف ماقدرتش أمسح السلة دلوقتي 🍒 افتح السلة وامسح القطع منها.",
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["اعرض كل القطع"],
+      };
+    }
+    return {
+      text: `تم مسح كل القطع من السلة (${items.length} ${items.length === 1 ? "قطعة" : "قطع"}) 🍒 تحب أرشحلك حاجة جديدة؟`,
+      chips: ["اعرض كل القطع", "رشحلي لوك 🍒", "عايز هودي"],
+    };
+  }
+
+  function removeCartResponse(q, inventory) {
+    const api = store();
+    const { items } = cartData();
+    if (!items.length) {
+      return {
+        text: "السلة فاضية أصلاً، مفيش حاجة أشيلها 🍒",
+        chips: ["رشحلي لوك 🍒", "اعرض كل القطع"],
+      };
+    }
+    if (typeof api?.removeFromCart !== "function") {
+      return {
+        text: "افتح السلة وامسح القطعة منها 🍒",
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["السلة فيها إيه؟"],
+      };
+    }
+    const hasFilter = Boolean(q.productId || q.type || q.color || q.unsupportedColor || q.size);
+    const matches = (it) => {
+      const p = inventory.find((x) => x.id === it.id);
+      if (q.productId && it.id !== q.productId) return false;
+      if (q.type && (!p || p.type !== q.type)) return false;
+      if (q.color && (!p || !matchesColor(p, q.color))) return false;
+      if (q.unsupportedColor && (!p || p.color !== q.unsupportedColor)) return false;
+      if (q.size && it.size !== q.size) return false;
+      return true;
+    };
+    let targets = [];
+    if (hasFilter) {
+      targets = items.filter(matches);
+      if (!targets.length) {
+        return {
+          text:
+            `مفيش في السلة حاجة مطابقة${q.size ? ` بمقاس ${q.size}` : ""} 🍒 السلة فيها:\n` +
+            `${items.map((it) => `• ${it.title} — مقاس ${it.size}`).join("\n")}\n\nقولي اسم القطعة أو لونها/نوعها اللي أشيلها.`,
+          actions: [{ label: "افتح السلة", action: "open-cart" }],
+          chips: ["السلة فيها إيه؟", "أكد الطلب", "اعرض كل القطع"],
+        };
+      }
+    } else if (state.lastIds.length) {
+      targets = items.filter((it) => state.lastIds.includes(it.id));
+    }
+    if (!targets.length) {
+      return {
+        text: "قولي القطعة اللي تحب أشيلها من السلة (مثلاً «شيل الهودي من السلة» أو «شيل التيشيرت»).",
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["السلة فيها إيه؟", "امسح السلة"],
+      };
+    }
+    const removed = [];
+    for (const it of targets) {
+      let ok = false;
+      try { ok = Boolean(api.removeFromCart(it.id, it.size)); } catch { ok = false; }
+      if (ok) removed.push(`${it.title} (${it.size})`);
+    }
+    if (!removed.length) {
+      return {
+        text: "للأسف ماقدرتش أشيل القطعة من السلة دلوقتي 🍒 جرّب من جوه السلة.",
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["السلة فيها إيه؟"],
+      };
+    }
+    const after = cartData();
+    let text = `شلت من السلة 🍒 ${removed.join("، ")}`;
+    if (after.items.length) {
+      const t = after.totals;
+      text += `\n\nالسلة دلوقتي فيها ${t.qty} قطعة — الإجمالي ${t.total} جنيه (منها شحن ${t.shipping} جنيه).`;
+    } else {
+      text += "\n\nالسلة بقت فاضية 🍒 تحب أرشحلك حاجة تانية؟";
+    }
+    return {
+      text,
+      actions: [{ label: "افتح السلة", action: "open-cart" }],
+      chips: after.items.length ? ["السلة فيها إيه؟", "أكد الطلب", "عايز حاجة تانية"] : ["رشحلي لوك 🍒", "اعرض كل القطع"],
+    };
+  }
+
+  function checkoutResponse() {
+    const { items, totals } = cartData();
+    if (!items.length) {
+      return {
+        text: "السلة فاضية لسه 🍒 اختار قطعة أو لوك الأول وأضفه للسلة، وبعدها نكمّل الطلب خطوة بخطوة.",
+        chips: ["رشحلي لوك 🍒", "اعرض كل القطع", "عايز هودي", "عايز تيشيرت"],
+      };
+    }
+    return {
+      text:
+        `${cartSummaryText(items, totals)}\n\n` +
+        "عشان تكمّل الطلب: اضغط «افتح السلة» واكتب الاسم ورقم الموبايل والعنوان، وبعدها اضغط تأكيد الطلب. " +
+        "الأوردر هيتسجل تلقائياً في النظام، والشحن 60 جنيه بيتحوّل مقدماً على المحفظة الإلكترونية 01276163965 والباقي كاش عند الاستلام.",
+      actions: [
+        { label: "افتح السلة", action: "open-cart" },
+        { label: "تتبع الأوردر", href: "track.html" },
+      ],
+      chips: ["طرق الدفع", "الشحن بكام؟", "الاسترجاع"],
+    };
+  }
+
+  function stockResponse(q, inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    const hasFilter = Boolean(q.productId || q.type || q.color || q.unsupportedColor || q.size || q.sizeUnsupported);
+    const wantedSize = q.size || q.sizeUnsupported || null;
+
+    if (!hasFilter) {
+      if (state.lastIds.length) {
+        const items = state.lastIds.map((id) => inventory.find((p) => p.id === id)).filter(Boolean);
+        if (items.length) {
+          const lines = items.map((p) => p.stock > 0
+            ? `• «${p.title}» متوفر ✅ — متبقي ${p.stock} قطع · المقاسات: ${p.sizes.join(" / ")}`
+            : `• «${p.title}» خلص من المخزون حالياً ❌`);
+          const ids = items.filter((p) => p.stock > 0).map((p) => p.id);
+          return {
+            text: `للتوضيح 🍒\n${lines.join("\n")}`,
+            ...(ids.length ? { productIds: ids } : {}),
+            chips: ids.length ? ["ضيفه للسلة", "اعرض كل القطع", "عايز حاجة تانية"] : ["اعرض كل القطع", "عايز حاجة تانية"],
+          };
+        }
+      }
+      if (!available.length) {
+        return {
+          text: "للأسف كل قطع الدروب خلصت من المخزون حالياً 🍒 تابعنا على واتساب 01276163965 أو إنستجرام @kreezz777 عشان تعرف أول ما الدروب الجديد ينزل.",
+          chips: ["طرق التواصل", "الاسترجاع"],
+        };
+      }
+      const lines = available.map((p) => `• ${p.title} — ${p.price} جنيه · متبقي ${p.stock} · مقاسات ${p.sizes.join(" / ")}`);
+      return {
+        text: `أيوه في قطع متاحة دلوقتي 🍒\n${lines.join("\n")}\n\nقولي القطعة أو المقاس اللي تسأل عليه.`,
+        productIds: available.map((p) => p.id),
+        chips: ["اعرض كل القطع", "عايز هودي", "عايز تيشيرت", "الشحن بكام؟"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+
+    let pool = inventory.slice();
+    if (q.productId) pool = pool.filter((p) => p.id === q.productId);
+    if (q.type) pool = pool.filter((p) => p.type === q.type);
+    if (q.color) pool = pool.filter((p) => matchesColor(p, q.color));
+    if (q.unsupportedColor) pool = pool.filter((p) => p.color === q.unsupportedColor);
+    if (!q.productId && !q.type && !q.color && !q.unsupportedColor && state.lastIds.length) {
+      const ctxPool = pool.filter((p) => state.lastIds.includes(p.id));
+      if (ctxPool.length) pool = ctxPool;
+    }
+
+    const named = q.productId ? inventory.find((p) => p.id === q.productId) : null;
+    const ck0 = q.color || q.unsupportedColor;
+    let desc = "";
+    if (named) desc = `«${named.title}»`;
+    else if (q.type && ck0 && COLOR_LABELS[ck0]) desc = `${TYPE_DEF[q.type] || TYPE_AR[q.type]} ${COLOR_LABELS[ck0]}`;
+    else if (q.type) desc = TYPE_DEF[q.type] || TYPE_AR[q.type];
+    else if (ck0 && COLOR_LABELS[ck0]) desc = `اللون ${COLOR_LABELS[ck0]}`;
+    const inStock = pool.filter((p) => p.stock > 0);
+    const sizeOk = (p) => !wantedSize || p.sizes.includes(wantedSize);
+    const matches = inStock.filter(sizeOk);
+
+    if (matches.length) {
+      const lead = wantedSize
+        ? (desc
+          ? `أيوه ${desc} متوفر بمقاس ${wantedSize} ✅`
+          : `أيوه مقاس ${wantedSize} متوفر ✅`)
+        : `أيوه ${desc || "الاختيار ده"} متوفر حالياً ✅`;
+      const lines = matches.map((p) => `• ${p.title} — ${p.price} جنيه · متبقي ${p.stock} · المقاسات: ${p.sizes.join(" / ")}`);
+      return {
+        text: `${lead}\n${lines.join("\n")}`,
+        productIds: matches.map((p) => p.id),
+        chips: ["ضيفه للسلة", "المقاسات إيه؟", "الشحن بكام؟", "اعرض كل القطع"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+
+    if (inStock.length) {
+      const sizes = [...new Set(inStock.flatMap((p) => p.sizes))];
+      const orderedSizes = Object.keys(SIZE_ROWS).filter((s) => sizes.includes(s));
+      sizes.forEach((s) => { if (!orderedSizes.includes(s)) orderedSizes.push(s); });
+      const closest = wantedSize === "S" ? orderedSizes[0] : (wantedSize === "XXL" || wantedSize === "3XL") ? orderedSizes[orderedSizes.length - 1] : null;
+      let text = `للأسف مقاس ${wantedSize} مش متوفر${desc ? " في " + desc : ""} حالياً 🍒\nالمقاسات المتاحة: ${orderedSizes.join(" / ")}`;
+      if (closest) text += `\nأقرب مقاس متاح: ${closest}`;
+      text += `\n\n${inStock.map((p) => `• ${p.title} — ${p.price} جنيه`).join("\n")}`;
+      return {
+        text,
+        productIds: inStock.map((p) => p.id),
+        chips: ["المقاسات إيه؟", "اعرض كل القطع"],
+        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      };
+    }
+
+    if (pool.length) {
+      const rest = available.slice(0, 2);
+      let text = `للأسف ${desc || "القطعة دي"} خلصت من المخزون حالياً ❌`;
+      if (rest.length) {
+        text += `\n\nبس في متاح دلوقتي:\n${rest.map((p) => `• ${p.title} — ${p.price} جنيه`).join("\n")}`;
+      }
+      text += "\n\nتابعنا على إنستجرام @kreezz777 أو واتساب 01276163965 عشان تعرف أول ما ترجع تاني.";
+      return {
+        text,
+        ...(rest.length ? { productIds: rest.map((p) => p.id) } : {}),
+        chips: ["اعرض كل القطع", "عايز حاجة تانية", "طرق التواصل"],
+      };
+    }
+
+    const ck = q.unsupportedColor || q.color;
+    let whyText;
+    if (q.unsupportedColor) whyText = `مفيش اللون ${COLOR_LABELS[q.unsupportedColor] || q.unsupportedColor} في الدروب الحالي 🍒`;
+    else if (q.productId) whyText = "القطعة دي مش موجودة في الدروب الحالي 🍒";
+    else if (desc) whyText = `مفيش ${desc} في الدروب الحالي 🍒`;
+    else whyText = "مفيش حاجة مطابقة في الدروب الحالي 🍒";
+    const altPool = available.slice().sort((a, b) => {
+      let sa = 0;
+      let sb = 0;
+      if (q.type) { sa += a.type === q.type ? 1 : 0; sb += b.type === q.type ? 1 : 0; }
+      if (ck) { sa += a.color === ck ? 1 : 0; sb += b.color === ck ? 1 : 0; }
+      return sb - sa;
+    });
+    const alts = altPool.slice(0, 3);
+    let details = "";
+    if (q.unsupportedColor) {
+      const avColors = [...new Set(available.map((p) => COLOR_LABELS[p.color]).filter(Boolean))];
+      if (avColors.length) details += `\nالألوان المتاحة حالياً: ${avColors.join(" / ")}.`;
+    }
+    if (wantedSize && available.length) {
+      const allSizes = [...new Set(available.flatMap((p) => p.sizes))];
+      details += `\nالمقاسات المتاحة حالياً: ${allSizes.join(" / ")}.`;
+    }
+    if (alts.length) details += `\n\nدي الاختيارات المتاحة:\n${alts.map((p) => `• ${p.title} — ${p.price} جنيه`).join("\n")}`;
+    return {
+      text: `${whyText}${details}`,
+      ...(alts.length ? { productIds: alts.map((p) => p.id) } : {}),
+      chips: ["اعرض كل القطع", "عايز حاجة تانية", "الشحن بكام؟"],
+    };
+  }
+
+  function suitResponse(q, inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    if (!available.length) return catalogResponse(inventory);
+    let target = null;
+    if (q.productId) target = available.find((p) => p.id === q.productId) || null;
+    if (!target && (q.type || q.color)) {
+      target = available.find((p) => (!q.type || p.type === q.type) && (!q.color || matchesColor(p, q.color))) || null;
+    }
+    if (!target && state.lastIds.length) {
+      target = state.lastIds.map((id) => available.find((p) => p.id === id)).find(Boolean) || null;
+    }
+    if (!target) return null;
+    state.lastIds = [target.id];
+
+    const wantsWinter = q.styles.includes("winter") || /(شتا|شتاء|برد|بردان|دفا|winter|cold)/.test(q.s);
+    const wantsSummer = q.styles.includes("summer") || /(صيف|حر|حراره|summer|hot)/.test(q.s);
+    const goodWinter = target.tags.includes("winter");
+    const goodSummer = target.tags.includes("summer") || target.tags.includes("light");
+    let verdict = "";
+    let alt = null;
+    let altLead = "";
+
+    if (wantsWinter) {
+      if (goodWinter) {
+        verdict = `أيوه «${target.title}» ينفع جداً للشتا 🍒 ${target.type === "hoodie" ? "خامته فليس تقيلة وقصته Relaxed دافية" : "خامته تقيلة"} وممكن تلبسه لوحده أو مع طبقة تحته في البرد.`;
+      } else {
+        alt = available.find((p) => p.tags.includes("winter") && p.id !== target.id) || null;
+        altLead = "لو عايز حاجة أدفأ للشتا:";
+        verdict = `«${target.title}» خفيف فمش هيدفيك لوحده في الشتا 🍒 ينفع كطبقة تحت هودي أو جاكيت، أو في الجو المعتدل.`;
+      }
+    } else if (wantsSummer) {
+      if (goodSummer) {
+        verdict = `أيوه «${target.title}» مناسب للصيف والجو الحر 🍒 ${target.type === "tee" ? "قطنه خفيف وقصته Boxy أوفرسايز مريحة" : "وخفيف نسبياً"} وينفع للخروجات الصيفية.`;
+      } else {
+        alt = available.find((p) => p.tags.includes("summer") && p.type === "tee" && p.id !== target.id)
+          || available.find((p) => p.tags.includes("summer") && p.id !== target.id) || null;
+        altLead = "لو عايز حاجة أخف للصيف:";
+        verdict = `«${target.title}» تقيل شوية على الحر 🍒 الأفضل في الصيف التيشيرتات الخفيفة.`;
+      }
+    } else if (q.occasion && OCCASION_LABELS[q.occasion]) {
+      const pref = OCCASION_STYLES[q.occasion] || [];
+      const fit = pref.some((st) => target.tags.includes(st)) && !(q.occasion === "formal" && target.type === "hoodie");
+      if (fit) {
+        verdict = `أيوه «${target.title}» ينفع جداً لـ${OCCASION_LABELS[q.occasion]} 🍒 ${target.descAr || productReason(target, q)}.`;
+      } else {
+        alt = available.find((p) => p.id !== target.id && pref.some((st) => p.tags.includes(st)) && !(q.occasion === "formal" && p.type === "hoodie")) || null;
+        altLead = `لو عايز اختيار أنسب لـ${OCCASION_LABELS[q.occasion]}:`;
+        verdict = `«${target.title}» ممكن يمشي بس مش الأفضل لـ${OCCASION_LABELS[q.occasion]} لوحده 🍒`;
+      }
+    } else {
+      const reasons = target.descAr || target.note || "قطعة عملية ومريحة";
+      verdict = `أيوه «${target.title}» ينفع في اللبس اليومي والخروجات 🍒 ${reasons}.`;
+    }
+
+    const ids = [target.id];
+    let text = verdict;
+    if (alt) {
+      ids.push(alt.id);
+      text += `\n\n${altLead}\n• ${alt.title} — ${alt.price} جنيه: ${alt.descAr || "اختيار مناسب"}`;
+    }
+    return {
+      text,
+      productIds: ids,
+      chips: ["ضيفه للسلة", "اعرض كل القطع", "الشحن بكام؟"],
+      actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+    };
+  }
+
+  function giftResponse(inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    if (!available.length) return catalogResponse(inventory);
+    const cleanTee = available.find((p) => p.tags.includes("clean") && p.type === "tee") || available.find((p) => p.type === "tee");
+    const hoodie = available.find((p) => p.type === "hoodie");
+    const ids = [cleanTee?.id, hoodie?.id].filter(Boolean);
+    let text = "لو هدية، دي أحلى اختيارات جاهزة من الدروب الحالي 🍒\n";
+    if (cleanTee) text += `• «${cleanTee.title}» — ${cleanTee.price} جنيه: شيك وناعم ومناسب لكل الأذواق.\n`;
+    if (hoodie) text += `• «${hoodie.title}» — ${hoodie.price} جنيه: قطعة Statement دافية وفخمة.\n`;
+    text += "\nكل القطع Unisex ومتاحة بمقاسات M / L / XL، والشحن ثابت 60 جنيه.\nقولي ميزانيتك أو مقاس اللي هتقدمله الهدية وأنا أظبطلك الاختيار.";
+    return {
+      text,
+      productIds: ids,
+      chips: ["المقاسات إيه؟", "عايز حاجة في حدود 600 جنيه", "الشحن بكام؟", "اعرض كل القطع"],
+      actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+    };
+  }
+
   function respondTo(rawText) {
     const q = parseIntent(rawText);
     if (q.reset) resetState();
     const inventory = getInventory();
+    const hi = /(?:^|\s)(?:ال)?سلام\s+عليكم/.test(q.s) ? "وعليكم السلام ورحمة الله 🌸" : "أهلًا بيك 🍒";
+    const withGreeting = (res) => (q.greeting && res ? { ...res, text: `${hi}\n${res.text}` } : res);
 
     const negSignals = Boolean(q.neg.types.length || q.neg.colors.length || q.neg.styles.length);
     const hasPreferenceSignals = Boolean(
-      q.type || q.color || q.unsupportedColor || q.styles.length ||
+      q.type || q.color || q.unsupportedColor || q.styles.length || q.occasion ||
       q.budget || q.budgetMin || q.cheap || q.premium || q.combo || q.single ||
       q.surprise || q.clearBudget || q.exclude || q.productId || negSignals
     );
     const hasRecSignals = Boolean(hasPreferenceSignals || q.size || q.body);
     const strongRec = Boolean(
-      q.color || q.unsupportedColor || q.styles.length ||
+      q.color || q.unsupportedColor || q.styles.length || q.occasion ||
       q.budget || q.budgetMin || q.cheap || q.premium || q.combo || q.single ||
       q.size || q.body || q.surprise || q.clearBudget || q.exclude || q.productId || negSignals
     );
@@ -1263,7 +2103,7 @@
 
     if (q.add) {
       const wantsSpecific = Boolean(q.type || q.color || q.unsupportedColor || q.productId ||
-        q.styles.length || q.budget || q.cheap || q.premium || q.combo || q.exclude || negSignals);
+        q.styles.length || q.occasion || q.budget || q.cheap || q.premium || q.combo || q.exclude || negSignals);
       if (wantsSpecific) {
         updateStateFromQuery(q, inventory);
         const target = selectTargets(q, inventory);
@@ -1272,38 +2112,80 @@
       return handleAdd(q);
     }
 
+    // Cart management
+    if (q.cartClearHelp) return cartHelpResponse(q);
+    if (q.cartClear) return cartClearResponse();
+    if (q.removeCart) return removeCartResponse(q, inventory);
+    if (q.cartAsk || q.cartTotal) return cartResponse(q);
+    if (q.checkout) return checkoutResponse();
+
     const policy = [];
     if (q.track) policy.push(RESPONSES.track());
     if (q.returns) policy.push(RESPONSES.returns());
     if (q.ordering) policy.push(RESPONSES.ordering());
-    if (q.shipping) policy.push(RESPONSES.shipping());
+    if (q.deliveryTime || q.gov) policy.push(RESPONSES.delivery(q));
+    else if (q.shipping) policy.push(RESPONSES.shipping());
     if (q.payment) policy.push(RESPONSES.payment());
     if (q.contact) policy.push(RESPONSES.contact());
-    if (q.promo) policy.push(RESPONSES.promo());
+    if (q.haggle) policy.push(RESPONSES.haggle());
+    else if (q.promo) policy.push(RESPONSES.promo());
     if (q.identity) policy.push(RESPONSES.identity());
+    if (q.privacy) policy.push(RESPONSES.privacy());
+    if (q.hours) policy.push(RESPONSES.hours());
+    if (q.storeInfo) policy.push(RESPONSES.storeInfo());
+    if (q.care) policy.push(RESPONSES.care());
+    if (q.wholesale) policy.push(RESPONSES.wholesale());
+    if (q.restock) policy.push(RESPONSES.restock());
+    if (q.cancelOrder) policy.push(RESPONSES.cancelOrder());
+    if (q.gender) policy.push(RESPONSES.gender());
+    if (q.authentic) policy.push(RESPONSES.authentic());
 
-    if (q.track || q.returns || q.ordering || q.contact) {
+    if (q.track || q.returns || q.ordering || q.contact || q.cancelOrder) {
       return mergeResponses(policy);
     }
 
     if (q.sizeQuestion) policy.push(RESPONSES.sizeGuide(q));
-    else if (q.sizeUnsupported && !hasRecSignals) policy.push(RESPONSES.sizeGuide(q));
+    else if (q.sizeUnsupported && !hasRecSignals && !q.stockAsk) policy.push(RESPONSES.sizeGuide(q));
 
     if (q.fabric && (!hasRecSignals || q.fabricAsk)) policy.push(RESPONSES.fabric());
+    if (q.help && !hasRecSignals) policy.push(RESPONSES.help());
     if (q.sizeQuestion && !hasPreferenceSignals) return mergeResponses(policy);
+
+    // Stock / availability questions ("فيه مقاس L؟" / "فيه أسود؟" / "موجود؟")
+    if (q.stockAsk && !q.compare && !(q.sizeQuestion && !q.size && !q.sizeUnsupported)) {
+      const res = stockResponse(q, inventory);
+      if (res) {
+        const merged = policy.length ? mergeResponses([res, ...policy]) : res;
+        return withGreeting(merged);
+      }
+    }
+
+    // Suitability follow-ups ("ينفع للشتا؟" / "الباروك ينفع للفرح؟")
+    const hasSuitTarget = Boolean(state.lastIds.length || q.productId || q.type || q.color);
+    if (q.suit && hasSuitTarget && !q.wants && !q.compare && !q.cheap && !q.premium &&
+      !q.combo && !q.budget && !q.exclude && !q.size && !q.sizeUnsupported) {
+      const res = suitResponse(q, inventory);
+      if (res) {
+        const merged = policy.length ? mergeResponses([res, ...policy]) : res;
+        return withGreeting(merged);
+      }
+    }
 
     const wantsCompare = q.compare && !(q.sizeQuestion && !q.types.length && !q.productIds.length);
     if (wantsCompare) return mergeResponses([...policy, compareResponse(q, inventory)]);
+
+    // Gift recommendations (unless user gave specific filters -> handled by normal recommendation)
+    if (q.gift && !strongRec) {
+      const res = giftResponse(inventory);
+      const merged = policy.length ? mergeResponses([res, ...policy]) : res;
+      return withGreeting(merged);
+    }
 
     if (useRec) {
       updateStateFromQuery(q, inventory);
       const rec = state.combo ? comboResponse(q, inventory) : singleResponse(q, inventory);
       const merged = policy.length ? mergeResponses([rec, ...policy]) : rec;
-      if (q.greeting) {
-        const hi = /(ال)?سلام عليكم/.test(q.s) ? "وعليكم السلام ورحمة الله 🌸" : "أهلًا بيك 🍒";
-        return { ...merged, text: `${hi}\n${merged.text}` };
-      }
-      return merged;
+      return withGreeting(merged);
     }
 
     if (policy.length) return mergeResponses(policy);
@@ -1313,6 +2195,11 @@
     if (q.colorsAsk) return colorsResponse(inventory);
     if (q.catalog) return catalogResponse(inventory);
     if (q.design) return designResponse(inventory);
+    if (q.gift) return giftResponse(inventory);
+    if (q.help) return RESPONSES.help();
+    if (q.apology) return RESPONSES.apology();
+    if (q.compliment) return RESPONSES.compliment();
+    if (q.bye) return RESPONSES.bye();
     if (q.greeting) return RESPONSES.greeting();
     if (q.thanks) return RESPONSES.thanks();
     if (q.reset) {
@@ -1321,6 +2208,7 @@
         chips: DEFAULT_CHIPS,
       };
     }
+    if (q.ack) return RESPONSES.ack();
     if (q.wants) return wantsResponse(inventory);
     return RESPONSES.fallback();
   }

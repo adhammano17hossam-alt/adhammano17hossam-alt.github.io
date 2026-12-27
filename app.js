@@ -1278,6 +1278,34 @@
     openCart,
     openSizeGuide,
     showToast,
+    getCart() {
+      return cart.map((item) => ({
+        id: item.id,
+        title: item.title,
+        price: item.price,
+        size: item.size,
+        qty: item.qty,
+      }));
+    },
+    getTotals() {
+      const t = getTotals();
+      return { qty: t.qty, subtotal: t.subtotal, shipping: t.shipping, total: t.grandTotal };
+    },
+    removeFromCart(id, size) {
+      const idx = cart.findIndex((item) => item.id === id && item.size === size);
+      if (idx < 0) return false;
+      cart.splice(idx, 1);
+      writeJson(STORAGE_KEYS.cart, cart);
+      renderCart();
+      return true;
+    },
+    clearCart() {
+      if (!cart.length) return false;
+      cart.length = 0;
+      writeJson(STORAGE_KEYS.cart, cart);
+      renderCart();
+      return true;
+    },
   };
 
   renderCart();
