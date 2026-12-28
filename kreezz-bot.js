@@ -286,6 +286,59 @@
       .trim();
   }
 
+  /* ------------------------------ WhatsApp + order helpers ------------------------------ */
+
+  const WA_NUMBER = "201276163965";
+  function waLink(message) {
+    const text = String(message || "أهلًا KREEZZ 🍒 عندي استفسار").trim();
+    return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
+  }
+  function maskPhones(value) {
+    return String(value || "").replace(/(^|[^\d])((?:\+?20|0020|0)?1[0125]\d{8})(?!\d)/g, "$1•••••••••");
+  }
+  function extractOrderId(text) {
+    const upper = norm(text).toUpperCase();
+    const m = upper.match(/(?:^|[^A-Z0-9])KZ[-\s]?([A-Z0-9]{3,12})((?:[-\s][A-Z0-9]{2,16})*)/);
+    if (!m) return null;
+    const parts = [m[1]];
+    const extras = (m[2] || "").trim().split(/[-\s]+/).filter(Boolean);
+    for (const token of extras) {
+      if (/^01[0125]\d{8}$/.test(token)) break;
+      parts.push(token);
+      if (parts.length >= 3) break;
+    }
+    const id = `KZ-${parts.join("-")}`.toUpperCase();
+    return id.length >= 6 ? id : null;
+  }
+  function extractPhone(text) {
+    const s = norm(text);
+    const m = s.match(/(^|[^\d])((?:\+?20|0020|0)?1[0125](?:[\s\-().]?\d){8})(?!\d)/);
+    if (!m) return null;
+    let digits = m[2].replace(/\D/g, "");
+    if (digits.startsWith("0020")) digits = `0${digits.slice(4)}`;
+    else if (digits.startsWith("20") && digits.length === 12) digits = `0${digits.slice(2)}`;
+    else if (digits.startsWith("1") && digits.length === 10) digits = `0${digits}`;
+    return /^01[0125]\d{8}$/.test(digits) ? digits : null;
+  }
+  function digitsTail(phone) {
+    return String(phone || "").replace(/\D/g, "").slice(-10);
+  }
+  function findLocalOrder(orderId, phone) {
+    try {
+      const list = JSON.parse(localStorage.getItem("kreezz_orders") || "[]");
+      if (!Array.isArray(list)) return null;
+      const wanted = String(orderId || "").toUpperCase();
+      const tail = digitsTail(phone);
+      return list.find((o) => o && String(o.id || "").toUpperCase() === wanted && digitsTail(o.customerPhone) === tail) || null;
+    } catch { return null; }
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => window.setTimeout(() => reject(new Error("timeout")), ms)),
+    ]);
+  }
+
   /* ------------------------------ Products & state ------------------------------ */
 
   function enrich(raw) {
@@ -343,6 +396,13 @@
     exclude: new Set(), lastIds: [],
   };
 
+  let tracking = { orderId: null, phone: null, awaiting: false };
+  const CHAT_KEY = "kreezz_bot_chat_v1";
+  const MAX_CHAT_LOG = 40;
+  let chatLog = [];
+  let currentChips = [];
+  let replaying = false;
+
   function resetState() {
     state.type = null;
     state.color = null;
@@ -362,6 +422,104 @@
     state.negStyles = [];
     state.exclude.clear();
     state.lastIds = [];
+    tracking = { orderId: null, phone: null, awaiting: false };
+  }
+
+  /* ------------------------------ Chat persistence ------------------------------ */
+
+  function stateSnapshot() {
+    return {
+      type: state.type, color: state.color,
+      styles: state.styles.slice(),
+      budget: state.budget, budgetMin: state.budgetMin,
+      cheap: state.cheap, premium: state.premium, combo: state.combo,
+      productId: state.productId, size: state.size,
+      sizeUnsupported: state.sizeUnsupported, unsupportedColor: state.unsupportedColor,
+      occasion: state.occasion,
+      negTypes: state.negTypes.slice(), negColors: state.negColors.slice(), negStyles: state.negStyles.slice(),
+      exclude: Array.from(state.exclude), lastIds: state.lastIds.slice(),
+    };
+  }
+
+  function applyStateSnapshot(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const strOrNull = (v) => (typeof v === "string" && v ? v : null);
+    const strArr = (v, max = 20) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, max) : []);
+    const numOrNull = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    state.type = strOrNull(raw.type);
+    state.color = strOrNull(raw.color);
+    state.styles = strArr(raw.styles, 10);
+    state.budget = numOrNull(raw.budget);
+    state.budgetMin = numOrNull(raw.budgetMin);
+    state.cheap = raw.cheap === true;
+    state.premium = raw.premium === true;
+    state.combo = raw.combo === true;
+    state.productId = strOrNull(raw.productId);
+    state.size = strOrNull(raw.size);
+    state.sizeUnsupported = strOrNull(raw.sizeUnsupported);
+    state.unsupportedColor = strOrNull(raw.unsupportedColor);
+    state.occasion = strOrNull(raw.occasion);
+    state.negTypes = strArr(raw.negTypes, 4);
+    state.negColors = strArr(raw.negColors, 10);
+    state.negStyles = strArr(raw.negStyles, 6);
+    state.exclude.clear();
+    strArr(raw.exclude, 20).forEach((id) => state.exclude.add(id));
+    state.lastIds = strArr(raw.lastIds, 6);
+  }
+
+  function cleanMessageForSave(msg) {
+    if (!msg || typeof msg !== "object") return null;
+    const role = msg.role === "user" ? "user" : "bot";
+    const raw = String(msg.text || "").slice(0, 3000);
+    const out = { role, text: role === "user" ? maskPhones(raw) : raw };
+    if (Array.isArray(msg.productIds)) {
+      const ids = msg.productIds.filter((x) => typeof x === "string").slice(0, 6);
+      if (ids.length) out.productIds = ids;
+    }
+    if (Array.isArray(msg.actions)) {
+      const actions = msg.actions
+        .filter((a) => a && typeof a === "object" && a.label)
+        .slice(0, 5)
+        .map((a) => ({
+          label: String(a.label).slice(0, 60),
+          ...(typeof a.href === "string" ? { href: a.href.slice(0, 2000) } : {}),
+          ...(typeof a.action === "string" ? { action: a.action.slice(0, 40) } : {}),
+        }))
+        .filter((a) => a.href || a.action);
+      if (actions.length) out.actions = actions;
+    }
+    return out;
+  }
+
+  function saveChat() {
+    try {
+      const messages = chatLog.slice(-MAX_CHAT_LOG).map(cleanMessageForSave).filter(Boolean);
+      window.localStorage.setItem(CHAT_KEY, JSON.stringify({
+        v: 1,
+        messages,
+        chips: currentChips.filter((c) => typeof c === "string").slice(0, 6),
+        state: stateSnapshot(),
+      }));
+    } catch {}
+  }
+
+  function loadChat() {
+    try {
+      const raw = window.localStorage.getItem(CHAT_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1) return;
+      chatLog = Array.isArray(data.messages)
+        ? data.messages.map(cleanMessageForSave).filter(Boolean).slice(-MAX_CHAT_LOG)
+        : [];
+      currentChips = Array.isArray(data.chips)
+        ? data.chips.filter((c) => typeof c === "string").slice(0, 6)
+        : [];
+      applyStateSnapshot(data.state);
+    } catch {
+      chatLog = [];
+      currentChips = [];
+    }
   }
 
   /* ------------------------------ Intent parsing ------------------------------ */
@@ -457,6 +615,7 @@
       cartAsk: false, cartTotal: false, removeCart: false, cartClear: false,
       checkout: false, gender: false, occasion: null, ack: false,
       bye: false, apology: false, help: false, compliment: false, haggle: false,
+      orderId: null, phone: null,
     };
 
     if (/(من\s+الاول|من\s+جديد|ابدا\s+من\s+جديد|ارجع\s+من\s+الاول|انسى|انسي|الغ\s+اللي\s+فات|الغي\s+الكلام|غير\s+رايي|reset|start\s+over)/.test(ps)) q.reset = true;
@@ -712,6 +871,13 @@
     q.help = q.help || /(بتعرفي\s+تساعديني\s+في\s+ايه|بتساعدي\s+في\s+ايه|ايه\s+اللي\s+بتعمليه|قدراتك|بتعرفي\s+ايه|تقدرى\s+تعملي\s+ايه|تقدر\s+تعمل\s+ايه|ازاي\s+تساعديني|help\s+me|what\s+can\s+you\s+do|بتساعديني\s+في\s+ايه|تساعديني\s+في\s+ايه|تقدر\s+تساعدني|تقدر\s+تساعديني|بتقدر\s+تساعدني|بتقدر\s+تساعديني|تساعدني\s+في|تساعديني\s+في)/.test(ps);
     q.complaint = /(?:وصلني|وصللى|وصللي|استلمت|جالي|جاني|وصلت|جت).*(?:تالف|تلفان|مقطوع|مخروم|موسخ|بايظ|غلط|ناقص|مش\s+زي|مختلف|عيب)|(?:القطعه|الطلب|الاوردر|المنتج).*(?:تالف|مقطوع|مخروم|غلط|ناقص|مش\s+زي\s+الصوره|بايظ|وحش)|(?:عيب\s+مصنع|عيب\s+في\s+القطعه|مش\s+زي\s+الصوره|مش\s+زي\s+الصور)/.test(ps);
     q.ack = /^(?:تمام|اوك|اوكي|اوكيه|ماشي|حسنا|خلاص|طيب|ادينا|ok|okay|done|cool|تمام\s+كده|ماشي\s+كده|طيب\s+كده|حلو\s+كده|تمام\s+شكرا|طيب\s+شكرا)(?:\s+(?:يا\s+كريزه|كريزه|بس|كده|جميله|يا\s+جميله))*$/.test(ps);
+
+    // Order tracking details: order id (KZ-...) + Egyptian mobile number
+    q.orderId = extractOrderId(rawText);
+    q.phone = extractPhone(rawText);
+    const orderActionIntent = q.complaint || q.cancelOrder || q.returns;
+    if (!orderActionIntent && q.orderId) q.track = true;
+    if (!orderActionIntent && q.phone && tracking.awaiting) q.track = true;
     return q;
   }
 
@@ -1026,10 +1192,14 @@
       `${intro}${lead}${notes.length ? notes.join("\n") + "\n\n" : ""}اختياري ليك 🍒 «${pick.title}»\n${productReason(pick, q)}.\nالسعر: ${pick.price} جنيه · متبقي ${pick.stock} قطع · المقاسات: ${pick.sizes.join(" / ")}`;
 
     state.lastIds = [pick.id];
+    const waMsg = `أهلًا KREEZZ 🍒 عايز أستفسر عن «${pick.title}» (${pick.price} جنيه)${state.size ? ` — مقاس ${state.size}` : ""}`;
     return {
       text,
       ...productMessage([pick.id], ["اعمل لوك كامل", "عايز حاجة تانية", "اعرض كل القطع"]),
-      actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      actions: [
+        { label: "جدول المقاسات", action: "size-guide" },
+        { label: "كمّل على واتساب", href: waLink(waMsg) },
+      ],
     };
   }
 
@@ -1090,7 +1260,13 @@
       }
       state.lastIds = picks.map((p) => p.id);
       const text = `${prefix}مفيش لوك كامل (هودي + تيشيرت) متاح دلوقتي، بس دول أحلى اختيارين من المتاح 🍒:\n${picks.map((p) => `• ${p.title} — ${p.price} جنيه`).join("\n")}`;
-      return { text, productIds: picks.map((p) => p.id), ...productMessage(picks.map((p) => p.id), ["اعرض كل القطع"]) };
+      const waMsg = `أهلًا KREEZZ 🍒 عايز أستفسر عن اللوك: ${picks.map((p) => `«${p.title}» (${p.price} جنيه)`).join(" + ")}`;
+      return {
+        text,
+        productIds: picks.map((p) => p.id),
+        ...productMessage(picks.map((p) => p.id), ["اعرض كل القطع"]),
+        actions: [{ label: "كمّل على واتساب", href: waLink(waMsg) }],
+      };
     }
 
     const hoodie = pickBest(hoodies, q);
@@ -1133,7 +1309,10 @@
     return {
       text,
       ...productMessage([hoodie.id, tee.id], ["عايز قطعة واحدة", "اعرض كل القطع"]),
-      actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+      actions: [
+        { label: "جدول المقاسات", action: "size-guide" },
+        { label: "كمّل على واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أستفسر عن اللوك: «${hoodie.title}» (${hoodie.price} جنيه) + «${tee.title}» (${tee.price} جنيه)${state.size ? ` — مقاس ${state.size}` : ""}`) },
+      ],
     };
   }
 
@@ -1216,6 +1395,7 @@
       text,
       actions: [
         { label: "افتح السلة", action: "open-cart" },
+        { label: "كمّل على واتساب", href: waLink(`أهلًا KREEZZ 🍒 ضفت للسلة: ${added.join("، ")} — عايز أستفسر`) },
         { label: "تتبع الأوردر", href: "track.html" },
       ],
       chips: ["اعرض كل القطع", "المقاسات إيه؟", "الشحن بكام؟"],
@@ -1285,7 +1465,7 @@
         "لو محتاج ترجيع أو استبدال كلّمنا على واتساب 01276163965 وهنرتب معاك الإجراء خطوة بخطوة.",
       actions: [
         { label: "سياسة الاسترجاع", href: "policies.html" },
-        { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
+        { label: "كلّمنا واتساب", href: waLink("أهلًا KREEZZ 🍒 عايز أستفسر عن استرجاع أو استبدال") },
       ],
       chips: ["الشحن بكام؟", "طرق الدفع", "المقاسات إيه؟"],
     }),
@@ -1321,8 +1501,11 @@
         "خصوصيتك تهمنا 🍒\n" +
         "• بياناتك (الاسم، الموبايل، العنوان) بتستخدم بس لتنفيذ الأوردر والشحن مع شركة التوصيل، ومش بتتباع.\n" +
         "• لو حابب تحذف بياناتك، كلّمنا على واتساب 01276163965.\n" +
-        "• كريزة نفسها مساعد محلي في المتصفح — مش بتبعت رسايلك ولا بياناتك لأي مكان.",
-      actions: [{ label: "سياسة الخصوصية", href: "policies.html" }],
+        "• كريزة مساعد محلي في المتصفح — مش بتبعت رسايلك لأي مكان، ولو طلبت تتبع أوردر بنستخدم رقم الأوردر والموبايل بس للتأكد من حالة الطلب. المحادثة بتتحفظ على جهازك وتقدر تمسحها بزر «محادثة جديدة».",
+      actions: [
+        { label: "سياسة الخصوصية", href: "policies.html" },
+        { label: "حذف بياناتي واتساب", href: waLink("أهلًا KREEZZ 🍒 عايز أطلب حذف بياناتي") },
+      ],
       chips: ["طرق التواصل", "ازاي أطلب؟", "الاسترجاع"],
     }),
     storeInfo: () => ({
@@ -1331,7 +1514,7 @@
         "مفيش فرع فيزيائي حالياً — الطلبات بتتم من الموقع والشحن متاح لكل محافظات مصر.\n" +
         "للتواصل: واتساب 01276163965 · إنستجرام @kreezz777 · تيك توك @kreezz77.",
       actions: [
-        { label: "واتساب", href: "https://wa.me/201276163965" },
+        { label: "واتساب", href: waLink("أهلًا KREEZZ 🍒 عندي استفسار عن المتجر") },
         { label: "Instagram", href: "https://www.instagram.com/kreezz777" },
       ],
       chips: ["اعرض كل القطع", "الشحن بكام؟", "طرق التواصل"],
@@ -1340,7 +1523,7 @@
       text:
         "بنساعدك طول اليوم 🍒\n" +
         "فريق الدعم بيرد عليك على واتساب 01276163965 طول اليوم، وكريزة موجودة على الموقع في أي وقت ترد عليك في اللوك والمقاسات والشحن والطلب.",
-      actions: [{ label: "كلّمنا واتساب", href: "https://wa.me/201276163965" }],
+      actions: [{ label: "كلّمنا واتساب", href: waLink("أهلًا KREEZZ 🍒 عندي استفسار") }],
       chips: ["طرق التواصل", "الشحن بكام؟", "رشحلي لوك 🍒"],
     }),
     restock: () => ({
@@ -1349,6 +1532,7 @@
         "تابعنا على إنستجرام @kreezz777 وتيك توك @kreezz77 أو كلّمنا واتساب 01276163965 عشان تعرف أول ما أي جديد ينزل.\n" +
         "ولو تحب أرشحلك بديل متاح دلوقتي من الدروب الحالي قولي.",
       actions: [
+        { label: "واتساب", href: waLink("أهلًا KREEZZ 🍒 عايز أعرف موعد الريستوك أو الدروب الجديد") },
         { label: "Instagram", href: "https://www.instagram.com/kreezz777" },
         { label: "TikTok", href: "https://www.tiktok.com/@kreezz77" },
       ],
@@ -1358,32 +1542,38 @@
       text:
         "للطلبات الكبيرة أو الجملة أو التعاون 🍒\n" +
         "كلّمنا على واتساب 01276163965 وهنقولك المتاح والتفاصيل والكميات.",
-      actions: [{ label: "كلّمنا واتساب", href: "https://wa.me/201276163965" }],
+      actions: [{ label: "كلّمنا واتساب", href: waLink("أهلًا KREEZZ 🍒 عندي استفسار عن الجملة أو التعاون") }],
       chips: ["اعرض كل القطع", "طرق التواصل"],
     }),
-    cancelOrder: () => ({
-      text:
-        "لو عايز تلغي أو تعدّل أوردرك 🍒\n" +
-        "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وهنساعدك حسب حالة الأوردر.\n" +
-        "وتقدر تتابع حالة الأوردر من صفحة «تتبع الأوردر».",
-      actions: [
-        { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
-        { label: "تتبع الأوردر", href: "track.html" },
-      ],
-      chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
-    }),
-    complaint: () => ({
-      text:
-        "آسفين جداً إن ده حصل 🍒\n" +
-        "لو القطعة وصلتك تالفة أو فيها عيب مصنع، أو مش زي اللي طلبته، المتجر بيستبدلها أو بيرجّع قيمتها خلال 14 يوم من الاستلام.\n" +
-        "ولو حابب تستبدل المقاس أو ترجّع القطعة، لازم تكون بحالتها الأصلية بالتاج والتغليف ومن غير سوء استخدام.\n\n" +
-        "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وصورة للقطعة، وهنرتب معاك الإجراء على طول.",
-      actions: [
-        { label: "كلّمنا واتساب", href: "https://wa.me/201276163965" },
-        { label: "سياسة الاسترجاع", href: "policies.html" },
-      ],
-      chips: ["الاسترجاع", "تتبع الأوردر", "طرق التواصل"],
-    }),
+    cancelOrder: (q) => {
+      const orderPart = q?.orderId ? ` بخصوص أوردر ${q.orderId}` : "";
+      return {
+        text:
+          "لو عايز تلغي أو تعدّل أوردرك 🍒\n" +
+          "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وهنساعدك حسب حالة الأوردر.\n" +
+          "وتقدر تتابع حالة الأوردر من صفحة «تتبع الأوردر».",
+        actions: [
+          { label: "كلّمنا واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أعدّل أو ألغي أوردر${orderPart}`) },
+          { label: "تتبع الأوردر", href: "track.html" },
+        ],
+        chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
+      };
+    },
+    complaint: (q) => {
+      const orderPart = q?.orderId ? ` بخصوص أوردر ${q.orderId}` : "";
+      return {
+        text:
+          "آسفين جداً إن ده حصل 🍒\n" +
+          "لو القطعة وصلتك تالفة أو فيها عيب مصنع، أو مش زي اللي طلبته، المتجر بيستبدلها أو بيرجّع قيمتها خلال 14 يوم من الاستلام.\n" +
+          "ولو حابب تستبدل المقاس أو ترجّع القطعة، لازم تكون بحالتها الأصلية بالتاج والتغليف ومن غير سوء استخدام.\n\n" +
+          "كلّمنا على واتساب 01276163965 ومعاك رقم الأوردر (بيبدأ بـ KZ-) وصورة للقطعة، وهنرتب معاك الإجراء على طول.",
+        actions: [
+          { label: "كلّمنا واتساب", href: waLink(`أهلًا KREEZZ 🍒 القطعة وصلت فيها مشكلة${orderPart}`) },
+          { label: "سياسة الاسترجاع", href: "policies.html" },
+        ],
+        chips: ["الاسترجاع", "تتبع الأوردر", "طرق التواصل"],
+      };
+    },
     gender: () => ({
       text:
         "القطع كلها بقصات Oversized / Relaxed عملية ومريحة وتنفع للشباب والبنات (Unisex) 🍒\n" +
@@ -1435,8 +1625,7 @@
     }),
     track: () => ({
       text:
-        "لمتابعة أوردرك 🍒 افتح صفحة «تتبع الأوردر» واكتب رقم الأوردر + رقم الموبايل اللي طلبت بيه.\n" +
-        "رقم الأوردر بيبدأ بـ KZ- وهتلاقيه في رسالة التأكيد على الموقع.",
+        "عشان أتابعلك أوردرك 🍒 ابعتلي رقم الأوردر (بيبدأ بـ KZ-) ورقم الموبايل اللي طلبت بيه، أو افتح صفحة تتبع الأوردر.",
       actions: [{ label: "افتح تتبع الأوردر", href: "track.html" }],
       chips: ["ازاي أطلب؟", "الاسترجاع", "الشحن بكام؟"],
     }),
@@ -1486,7 +1675,7 @@
         "• تيك توك: @kreezz77\n" +
         "بنساعدك في الاختيار والمقاسات ومتابعة الأوردر.",
       actions: [
-        { label: "واتساب", href: "https://wa.me/201276163965" },
+        { label: "واتساب", href: waLink("أهلًا KREEZZ 🍒 عندي استفسار") },
         { label: "Instagram", href: "https://www.instagram.com/kreezz777" },
         { label: "TikTok", href: "https://www.tiktok.com/@kreezz77" },
       ],
@@ -1743,11 +1932,15 @@
       };
     }
     const summary = cartSummaryText(items, totals);
+    const cartWaMsg = `أهلًا KREEZZ 🍒 عندي استفسار عن طلبي: ${items.map((it) => `${it.title} (${it.size})${(Number(it.qty) || 1) > 1 ? ` × ${it.qty}` : ""}`).join("، ")} — الإجمالي ${totals.total} جنيه`;
     return {
       text: q.cartTotal
         ? `${summary}\n\nالشحن ثابت 60 جنيه لكل أوردر. تحب تكمّل الطلب؟`
         : `${summary}\n\nتحب تشيل حاجة من السلة، ولا تكمّل الطلب؟`,
-      actions: [{ label: "افتح السلة", action: "open-cart" }],
+      actions: [
+        { label: "افتح السلة", action: "open-cart" },
+        { label: "استفسر على واتساب", href: waLink(cartWaMsg) },
+      ],
       chips: ["أكد الطلب", "الشحن بكام؟", "اعرض كل القطع"],
     };
   }
@@ -1869,6 +2062,7 @@
         "الأوردر هيتسجل تلقائياً في النظام، والشحن 60 جنيه بيتحوّل مقدماً على المحفظة الإلكترونية 01276163965 والباقي كاش عند الاستلام.",
       actions: [
         { label: "افتح السلة", action: "open-cart" },
+        { label: "استفسر على واتساب", href: waLink(`أهلًا KREEZZ 🍒 عندي استفسار قبل تأكيد طلبي: ${items.map((it) => `${it.title} (${it.size})${(Number(it.qty) || 1) > 1 ? ` × ${it.qty}` : ""}`).join("، ")} — الإجمالي ${totals.total} جنيه`) },
         { label: "تتبع الأوردر", href: "track.html" },
       ],
       chips: ["طرق الدفع", "الشحن بكام؟", "الاسترجاع"],
@@ -1958,7 +2152,10 @@
         text,
         productIds: inStock.map((p) => p.id),
         chips: ["المقاسات إيه؟", "اعرض كل القطع"],
-        actions: [{ label: "جدول المقاسات", action: "size-guide" }],
+        actions: [
+          { label: "جدول المقاسات", action: "size-guide" },
+          { label: "اسأل عن المقاس واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أعرف لما مقاس ${wantedSize}${desc ? ` في ${desc}` : ""} يرجع تاني`) },
+        ],
       };
     }
 
@@ -1973,6 +2170,9 @@
         text,
         ...(rest.length ? { productIds: rest.map((p) => p.id) } : {}),
         chips: ["اعرض كل القطع", "عايز حاجة تانية", "طرق التواصل"],
+        actions: [
+          { label: "اسأل عن رجوعه واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أعرف لما ${desc || "القطعة"} ترجع تاني`) },
+        ],
       };
     }
 
@@ -2093,9 +2293,146 @@
     };
   }
 
-  function respondTo(rawText) {
+  function formatOrderForChat(order, fallbackOrderId) {
+    const orderId = String(order.id || fallbackOrderId || "").trim();
+    const status = order.orderStatus || "جديد";
+    const statusMeta = {
+      "جديد": { emoji: "🆕", note: "أوردرك اتسجل عندنا وهنبدأ تجهيزه قريب." },
+      "قيد التجهيز": { emoji: "📦", note: "بنحضر أوردرك دلوقتي." },
+      "خرج للشحن": { emoji: "🚚", note: "أوردرك خرج للشحن ومع المندوب." },
+      "تم التسليم": { emoji: "✅", note: "أوردرك اتسلم — نورت KREEZZ!" },
+      "ملغي": { emoji: "❌", note: "الأوردر ده ملغي — لو حابب تعرف السبب كلّمنا واتساب." },
+      "تعذر التسليم": { emoji: "⚠️", note: "تعذر تسليم الأوردر وهنكلمك على واتساب لإعادة جدولته." },
+    };
+    const meta = statusMeta[status] || { emoji: "🍒", note: "" };
+    const lines = [`حالة أوردر ${orderId}: ${status} ${meta.emoji}`];
+    if (meta.note) lines.push(meta.note);
+    if (order.createdAt) {
+      try {
+        const d = new Date(order.createdAt);
+        if (!Number.isNaN(d.getTime())) {
+          lines.push(`اتعمل في ${d.toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}`);
+        }
+      } catch {}
+    }
+    const items = Array.isArray(order.items) ? order.items : [];
+    if (items.length) {
+      lines.push("", "القطع:");
+      items.forEach((it) => {
+        const qty = Number(it.qty || 1);
+        lines.push(`• ${it.name || it.title || "قطعة"} — مقاس ${it.size || "-"}${qty > 1 ? ` × ${qty}` : ""}`);
+      });
+    }
+    const subtotal = Number(order.subtotal || 0);
+    const discount = Number(order.discount || 0);
+    const shippingFee = Number(order.shippingFee ?? 60) || 0;
+    const productsTotal = Number(order.total ?? subtotal) || 0;
+    const grand = productsTotal + shippingFee;
+    if (grand > 0 || shippingFee > 0) {
+      const discountPart = discount > 0 ? `، بعد خصم ${discount} جنيه` : "";
+      lines.push("", `الإجمالي: ${grand} جنيه (منها شحن ${shippingFee} جنيه${discountPart}).`);
+    }
+    const method = String(order.paymentMethod || "");
+    const transfer = String(order.transferStatus || "");
+    if (method === "محفظة إلكترونية" && transfer !== "كاش عند الاستلام") {
+      lines.push(`الشحن على المحفظة الإلكترونية: ${transfer === "تم التحويل" ? "تم التحويل ✅" : "في انتظار تحويل الشحن"} · ثمن المنتجات كاش عند الاستلام.`);
+    } else if (method || transfer) {
+      lines.push(`طريقة الدفع: ${method || "-"}${transfer ? ` · حالة الدفع: ${transfer}` : ""}`);
+    }
+    return {
+      text: lines.join("\n"),
+      actions: [
+        {
+          label: "كلّمنا واتساب",
+          href: waLink(`أهلًا KREEZZ 🍒 محتاج مساعدة في أوردر ${orderId}${status ? ` (${status})` : ""}`),
+        },
+        {
+          label: "صفحة التتبع",
+          href: `track.html?order=${encodeURIComponent(orderId)}`,
+        },
+      ],
+      chips: ["ازاي أطلب؟", "الاسترجاع", "الشحن بكام؟"],
+    };
+  }
+
+  async function trackResponse(q) {
+    const pending = tracking.awaiting ? tracking : { orderId: null, phone: null, awaiting: false };
+    const orderId = q.orderId || pending.orderId;
+    const phone = q.phone || pending.phone;
+
+    if (!orderId && !phone) {
+      tracking = { orderId: null, phone: null, awaiting: true };
+      return {
+        text:
+          "عشان أتابعلك أوردرك 🍒 اكتبلي رقم الأوردر (بيبدأ بـ KZ-) ورقم الموبايل اللي طلبت بيه في رسالة واحدة، أو من صفحة تتبع الأوردر.",
+        actions: [
+          { label: "افتح صفحة التتبع", href: "track.html" },
+          { label: "ازاي أطلب؟", href: "policies.html" },
+        ],
+        chips: ["ازاي أطلب؟", "الاسترجاع", "الشحن بكام؟"],
+      };
+    }
+    if (orderId && !phone) {
+      tracking = { orderId, phone: null, awaiting: true };
+      return {
+        text: `تمام، رقم الأوردر ${orderId} 🍒 ابعتلي دلوقتي رقم الموبايل اللي طلبت بيه عشان أتأكد وأقولك حالة الأوردر.`,
+        chips: [],
+      };
+    }
+    if (phone && !orderId) {
+      tracking = { orderId: null, phone, awaiting: true };
+      return {
+        text: "تمام 🍒 ابعتلي رقم الأوردر (بيبدأ بـ KZ-) عشان أكمللك التتبع.",
+        chips: [],
+      };
+    }
+
+    tracking = { orderId: null, phone: null, awaiting: false };
+    let order = null;
+    let loadError = null;
+    try {
+      const api = await withTimeout(import("./supabase-client.js"), 10000);
+      order = await withTimeout(api.dbTrackOrder(orderId, phone), 10000);
+    } catch (err) {
+      loadError = err;
+    }
+    if (!order) {
+      const local = findLocalOrder(orderId, phone);
+      if (local) order = local;
+    }
+    if (order) return formatOrderForChat(order, orderId);
+
+    const trackHref = `track.html?order=${encodeURIComponent(orderId)}`;
+    if (loadError) {
+      tracking = { orderId, phone: null, awaiting: true };
+      return {
+        text:
+          "حصلت مشكلة وإحنا بنجيب حالة الأوردر 🍒 جرّب تبعت رقم الموبايل تاني بعد شوية، أو افتح صفحة تتبع الأوردر.",
+        actions: [
+          { label: "افتح صفحة التتبع", href: trackHref },
+          { label: "كلّمنا واتساب", href: waLink(`أهلًا KREEZZ 🍒 محتاج مساعدة في أوردر ${orderId}`) },
+        ],
+        chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
+      };
+    }
+    tracking = { orderId, phone: null, awaiting: true };
+    return {
+      text:
+        `مفيش أوردر بالبيانات دي 🍒 اتأكد إن رقم الأوردر ${orderId} ورقم الموبايل اللي طلبت بيه صح وجرّب تاني.`,
+      actions: [
+        { label: "افتح صفحة التتبع", href: trackHref },
+        { label: "كلّمنا واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أستفسر عن أوردر ${orderId}`) },
+      ],
+      chips: ["ازاي أطلب؟", "الاسترجاع", "طرق التواصل"],
+    };
+  }
+
+  async function respondTo(rawText) {
     const q = parseIntent(rawText);
     if (q.reset) resetState();
+    if (tracking.awaiting && !q.orderId && !q.phone && !q.track && !q.reset) {
+      tracking = { orderId: null, phone: null, awaiting: false };
+    }
     const inventory = getInventory();
     const hi = /(?:^|\s)(?:ال)?سلام\s+عليكم/.test(q.s) ? "وعليكم السلام ورحمة الله 🌸" : "أهلًا بيك 🍒";
     const withGreeting = (res) => (q.greeting && res ? { ...res, text: `${hi}\n${res.text}` } : res);
@@ -2133,7 +2470,7 @@
     if (q.checkout) return checkoutResponse();
 
     const policy = [];
-    if (q.track) policy.push(RESPONSES.track());
+    if (q.track) policy.push(await trackResponse(q));
     if (q.returns) policy.push(RESPONSES.returns());
     if (q.ordering) policy.push(RESPONSES.ordering());
     if (q.deliveryTime || q.gov) policy.push(RESPONSES.delivery(q));
@@ -2149,8 +2486,8 @@
     if (q.care) policy.push(RESPONSES.care());
     if (q.wholesale) policy.push(RESPONSES.wholesale());
     if (q.restock) policy.push(RESPONSES.restock());
-    if (q.cancelOrder) policy.push(RESPONSES.cancelOrder());
-    if (q.complaint) policy.push(RESPONSES.complaint());
+    if (q.cancelOrder) policy.push(RESPONSES.cancelOrder(q));
+    if (q.complaint) policy.push(RESPONSES.complaint(q));
     if (q.gender) policy.push(RESPONSES.gender());
     if (q.authentic) policy.push(RESPONSES.authentic());
 
@@ -2204,6 +2541,14 @@
 
     if (policy.length) return mergeResponses(policy);
 
+    if (q.reset) {
+      return {
+        text: "تمام، بدأنا من الأول 🍒 قولي ذوقك أو المناسبة أو ميزانيتك وأنا أرشحلك أنسب اختيار.",
+        chips: DEFAULT_CHIPS,
+        clearHistory: true,
+      };
+    }
+
     if (q.why) return whyResponse(q, inventory);
     if (q.priceAsk) return priceResponse(inventory);
     if (q.colorsAsk) return colorsResponse(inventory);
@@ -2216,12 +2561,6 @@
     if (q.bye) return RESPONSES.bye();
     if (q.greeting) return RESPONSES.greeting();
     if (q.thanks) return RESPONSES.thanks();
-    if (q.reset) {
-      return {
-        text: "تمام، بدأنا من الأول 🍒 قولي ذوقك أو المناسبة أو ميزانيتك وأنا أرشحلك أنسب اختيار.",
-        chips: DEFAULT_CHIPS,
-      };
-    }
     if (q.ack) return RESPONSES.ack();
     if (q.wants) return wantsResponse(inventory);
     return RESPONSES.fallback();
@@ -2248,6 +2587,9 @@
           <strong>كريزة 🍒</strong>
           <span>مساعدة الستايل في KREEZZ</span>
         </div>
+        <button type="button" class="kz-newchat" id="kzNewChat" aria-label="محادثة جديدة" title="محادثة جديدة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
         <button type="button" class="kz-close" id="kzClose" aria-label="إغلاق المحادثة">×</button>
       </header>
       <div class="kz-messages" id="kzMessages" role="log" aria-live="polite" aria-relevant="additions text"></div>
@@ -2258,7 +2600,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>
         </button>
       </form>
-      <p class="kz-privacy">مساعد ذكي محلي 🍒 مش بيبعت بياناتك لأي مكان</p>
+      <p class="kz-privacy">مساعد محلي 🍒 المحادثة محفوظة على جهازك — وتتبع الأوردر بيستخدم رقم الأوردر والموبايل بس.</p>
     </section>
     <button type="button" class="kz-launcher" id="kzLauncher" aria-label="افتح محادثة كريزة" aria-expanded="false" aria-controls="kzPanel">
       <span class="kz-launcher-cherry">${cherrySVG()}</span>
@@ -2277,11 +2619,14 @@
   const teaser = document.getElementById("kzTeaser");
   const teaserOpen = document.getElementById("kzTeaserOpen");
   const teaserClose = document.getElementById("kzTeaserClose");
+  const newChatBtn = document.getElementById("kzNewChat");
 
   let isOpen = false;
   let busy = false;
+  let chatEpoch = 0;
   let typingEl = null;
   let teaserTimer = null;
+  loadChat();
 
   function scrollMessages() {
     window.requestAnimationFrame(() => {
@@ -2289,11 +2634,19 @@
     });
   }
 
+  function safeHref(href) {
+    const value = String(href || "").trim();
+    if (/^https?:\/\//i.test(value)) return value;
+    if (/^(?:index\.html|track\.html|policies\.html)(?:[?#][^\s]*)?$/i.test(value)) return value;
+    return "";
+  }
+
   function renderAction(action) {
     const label = esc(action.label || "");
-    if (action.href) {
-      const external = /^https?:\/\//i.test(action.href);
-      return `<a class="kz-action kz-action-link" href="${esc(action.href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
+    const href = safeHref(action.href);
+    if (href) {
+      const external = /^https?:\/\//i.test(href);
+      return `<a class="kz-action kz-action-link" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${label}</a>`;
     }
     return `<button type="button" class="kz-action" data-action="${esc(action.action || "")}">${label}</button>`;
   }
@@ -2374,7 +2727,21 @@
     scrollMessages();
   }
 
-  function renderChips(chips) {
+  function rememberMessage(msg) {
+    const entry = cleanMessageForSave(msg);
+    if (!entry) return;
+    chatLog.push(entry);
+    if (chatLog.length > MAX_CHAT_LOG) chatLog = chatLog.slice(-MAX_CHAT_LOG);
+  }
+
+  function pushMessage(msg) {
+    appendMessage(msg);
+    if (replaying) return;
+    rememberMessage(msg);
+    saveChat();
+  }
+
+  function renderChips(chips, persist = true) {
     const list = Array.isArray(chips) && chips.length ? chips : [];
     chipsEl.innerHTML = "";
     chipsEl.hidden = list.length === 0;
@@ -2386,6 +2753,41 @@
       btn.addEventListener("click", () => sendMessage(text));
       chipsEl.appendChild(btn);
     });
+    if (persist && !replaying) {
+      currentChips = list.filter((c) => typeof c === "string").slice(0, 6);
+      saveChat();
+    }
+  }
+
+  function showGreeting() {
+    const welcome = RESPONSES.greeting();
+    pushMessage({ role: "bot", text: welcome.text, productIds: welcome.productIds, actions: welcome.actions });
+    renderChips(welcome.chips);
+  }
+
+  function restoreChat() {
+    replaying = true;
+    try {
+      chatLog.forEach((msg) => appendMessage(msg));
+      renderChips(currentChips.length ? currentChips : DEFAULT_CHIPS, false);
+    } finally {
+      replaying = false;
+    }
+  }
+
+  function resetChat() {
+    chatEpoch += 1;
+    busy = false;
+    sendBtn.disabled = false;
+    removeTyping();
+    replaying = true;
+    messagesEl.innerHTML = "";
+    chatLog = [];
+    currentChips = [];
+    replaying = false;
+    resetState();
+    showGreeting();
+    if (isOpen) inputEl.focus({ preventScroll: true });
   }
 
   function showTyping() {
@@ -2437,9 +2839,8 @@
     root.classList.add("is-open");
     launcher.setAttribute("aria-expanded", "true");
     if (!messagesEl.children.length) {
-      const welcome = RESPONSES.greeting();
-      appendMessage({ role: "bot", text: welcome.text, productIds: welcome.productIds, actions: welcome.actions });
-      renderChips(welcome.chips);
+      if (chatLog.length) restoreChat();
+      else showGreeting();
     }
     window.setTimeout(() => {
       if (isOpen) inputEl.focus({ preventScroll: true });
@@ -2474,9 +2875,10 @@
     if (busy) return;
     const value = String(text || "").trim();
     if (!value) return;
+    const epoch = chatEpoch;
     hideTeaser();
     if (!isOpen) openWidget();
-    appendMessage({ role: "user", text: value });
+    pushMessage({ role: "user", text: value });
     inputEl.value = "";
     renderChips([]);
     busy = true;
@@ -2485,23 +2887,37 @@
 
     const delay = 520 + Math.min(480, value.length * 12);
     window.setTimeout(() => {
-      removeTyping();
-      let res;
+      if (epoch !== chatEpoch) return;
+      let pending;
       try {
-        res = respondTo(value);
+        pending = Promise.resolve(respondTo(value));
       } catch {
-        res = RESPONSES.fallback();
+        pending = Promise.resolve(RESPONSES.fallback());
       }
-      appendMessage({
-        role: "bot",
-        text: res.text,
-        productIds: res.productIds,
-        actions: res.actions,
-      });
-      renderChips(res.chips || DEFAULT_CHIPS);
-      busy = false;
-      sendBtn.disabled = false;
-      if (isOpen) inputEl.focus({ preventScroll: true });
+      pending
+        .catch(() => RESPONSES.fallback())
+        .then((res) => {
+          if (epoch !== chatEpoch) return;
+          removeTyping();
+          const out = res || RESPONSES.fallback();
+          if (out.clearHistory) {
+            replaying = true;
+            messagesEl.innerHTML = "";
+            chatLog = [];
+            currentChips = [];
+            replaying = false;
+          }
+          pushMessage({
+            role: "bot",
+            text: out.text,
+            productIds: out.productIds,
+            actions: out.actions,
+          });
+          renderChips(out.chips || DEFAULT_CHIPS);
+          busy = false;
+          sendBtn.disabled = false;
+          if (isOpen) inputEl.focus({ preventScroll: true });
+        });
     }, delay);
   }
 
@@ -2515,6 +2931,7 @@
     else openWidget();
   });
   closeBtn.addEventListener("click", () => closeWidget(true));
+  newChatBtn?.addEventListener("click", () => resetChat());
   teaserOpen.addEventListener("click", () => openWidget());
   teaserClose.addEventListener("click", (e) => {
     e.stopPropagation();

@@ -7,6 +7,11 @@ import {
 const ORDERS_KEY = "kreezz_orders";
 const STEP_ORDER = ["جديد", "قيد التجهيز", "خرج للشحن", "تم التسليم"];
 const DEFAULT_SHIPPING_FEE = 60;
+const WA_NUMBER = "201276163965";
+
+function waLink(message) {
+  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(String(message || "").trim())}`;
+}
 
 const form = document.getElementById("trackForm");
 const idInput = document.getElementById("trackOrderId");
@@ -146,6 +151,15 @@ function renderResult(order) {
   document.getElementById("trackMeta").textContent = isWalletShipping
     ? `الشحن: 60 جنيه على المحفظة الإلكترونية (${transfer === "تم التحويل" ? "تم تحويل الشحن" : "في انتظار تحويل الشحن"}) · ثمن المنتجات: كاش عند الاستلام`
     : `طريقة الدفع: ${method} · حالة الدفع: ${transfer} · ثمن المنتجات: كاش عند الاستلام`;
+
+  const waHelp = document.getElementById("trackWaHelp");
+  if (waHelp) {
+    const orderId = order.id || "";
+    waHelp.href = waLink(
+      `أهلًا KREEZZ 🍒 محتاج مساعدة في أوردر ${orderId} (حالته: ${status})`
+    );
+    waHelp.hidden = false;
+  }
 
   resultEl.hidden = false;
   resultEl.scrollIntoView({
