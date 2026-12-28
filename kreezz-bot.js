@@ -46,6 +46,48 @@
     },
   };
   const DEFAULT_CHIPS = ["رشحلي لوك 🍒", "عندكم إيه؟", "الشحن بكام؟", "المقاسات إيه؟"];
+  const SHARE_URL = "https://adhammano17hossam-alt.github.io/";
+  const INPUT_PLACEHOLDER = "اسأل كريزة عن لوك أو مقاس أو شحن...";
+  const TEXT_SIZE_KEY = "kreezz_bot_text_size_v1";
+  const TEXT_SIZE_LABELS = ["عادي", "كبير", "أكبر"];
+
+  // نسخة احتياطية للمنتجات لصفحات السياسات والتتبع (مفيش app.js هناك).
+  // على المتجر المصدر الأساسي دايماً هو window.KreezzStore (Supabase/كروت index.html).
+  const FALLBACK_PRODUCTS = [
+    {
+      id: "beige-graphic-tee", title: "Beige Graphic Boxy Tee", price: 550,
+      img: "img/tee-beige.jpeg", note: "Heavyweight cotton · Oversized boxy fit", badge: "NEW",
+      stock: 6, sizes: ["M", "L", "XL"],
+    },
+    {
+      id: "cream-baroque-tee", title: "Cream Baroque Boxy Tee", price: 550,
+      img: "img/tee-cream.jpeg", note: "Heavyweight cotton · Oversized boxy fit", badge: "",
+      stock: 6, sizes: ["M", "L", "XL"],
+    },
+    {
+      id: "black-calligraphy-hoodie", title: "Black Calligraphy Hoodie", price: 1000,
+      img: "img/hoodie-black-calligraphy.jpeg", note: "Heavyweight fleece · Relaxed fit", badge: "LIMITED",
+      stock: 10, sizes: ["M", "L", "XL"],
+    },
+  ];
+
+  function pageKind() {
+    const marker = String(document.body?.dataset?.kzPage || "").toLowerCase();
+    if (marker === "policies" || marker === "track") return marker;
+    return "store";
+  }
+  const PAGE = pageKind();
+  const STANDALONE = PAGE !== "store" || !window.KreezzStore;
+  let liveCatalog = null;
+
+  async function loadStandaloneCatalog() {
+    if (!STANDALONE) return;
+    try {
+      const api = await import("./supabase-client.js");
+      const list = await api.dbFetchProducts({ activeOnly: true });
+      if (Array.isArray(list) && list.length) liveCatalog = list;
+    } catch {}
+  }
 
   /* ------------------------------ Smart language helpers ------------------------------ */
 
@@ -379,7 +421,12 @@
   function getInventory() {
     const api = store();
     let list = [];
-    try { list = api?.getProducts?.() || []; } catch { list = []; }
+    if (api && typeof api.getProducts === "function") {
+      try { list = api.getProducts() || []; } catch { list = []; }
+    } else if (STANDALONE) {
+      const source = liveCatalog && liveCatalog.length ? liveCatalog : FALLBACK_PRODUCTS;
+      list = source.map((p) => ({ ...p, sizes: [...(p.sizes || ["M", "L", "XL"])] }));
+    }
     return list.map(enrich);
   }
 
@@ -599,7 +646,7 @@
       budget: null, budgetMin: null,
       size: null, sizeUnsupported: null, sizeFromBody: false, body: null,
       unsupportedColor: null, unsupportedColors: [],
-      combo: false, single: false, cheap: false, premium: false,
+      combo: false, completeLook: false, single: false, cheap: false, premium: false,
       surprise: false, reset: false, exclude: false, clearBudget: false,
       add: false, greeting: false, thanks: false, wants: false,
       productId: null, productIds: [],
@@ -751,6 +798,10 @@
     q.combo = /(^|\s)(طقم|لوك|تنسيق|نسقلي|نسق|كامل|اتنين|قطعتين|اوتفيت|outfit|look|set|combo)(\s|$)/.test(ps) ||
       /(لوك كامل|لوك تاني|لوك تانية|لوك تانى|اعمل لوك|كمّل لوك)/.test(ps) ||
       (q.types.length >= 2 && !q.single);
+    q.completeLook = /(?:^|\s)(?:كمل|كملي|اكمل|اكملي)\s+(?:لي\s+)?(?:ال)?لوك(?=\s|$|[،,.!؟?])/.test(ps) ||
+      /(?:ال)?لوك\s+ناقص/.test(ps) ||
+      /(?:^|\s)(?:كمل|كملي)\s+(?:ال)?(?:اوتفت|طقم|ستايل)(?=\s|$|[،,.!؟?])/.test(ps);
+    if (q.completeLook) q.combo = false;
 
     if (!q.compare && (q.types.length >= 2 || q.productIds.length >= 2) &&
       /(^|\s)(ولا|ام|او|vs)(\s|$)/.test(ps)) q.compare = true;
@@ -1198,6 +1249,8 @@
       ...productMessage([pick.id], ["اعمل لوك كامل", "عايز حاجة تانية", "اعرض كل القطع"]),
       actions: [
         { label: "جدول المقاسات", action: "size-guide" },
+        { label: "كمّل اللوك", action: "complete-look" },
+        { label: "شارك الاختيار", action: "share-look" },
         { label: "كمّل على واتساب", href: waLink(waMsg) },
       ],
     };
@@ -1308,10 +1361,138 @@
     text += `الشحن 60 جنيه بس لكل الأوردر. تقدر تضيف الاتنين من الكروت تحت 👇`;
     return {
       text,
-      ...productMessage([hoodie.id, tee.id], ["عايز قطعة واحدة", "اعرض كل القطع"]),
+      ...productMessage([hoodie.id, tee.id], ["ضيف الاتنين للسلة", "عايز قطعة واحدة", "اعرض كل القطع"]),
       actions: [
+        { label: "أضف الاتنين للسلة", action: "add-look" },
+        { label: "شارك اللوك", action: "share-look" },
         { label: "جدول المقاسات", action: "size-guide" },
         { label: "كمّل على واتساب", href: waLink(`أهلًا KREEZZ 🍒 عايز أستفسر عن اللوك: «${hoodie.title}» (${hoodie.price} جنيه) + «${tee.title}» (${tee.price} جنيه)${state.size ? ` — مقاس ${state.size}` : ""}`) },
+      ],
+    };
+  }
+
+  function completeLookResponse(q, inventory) {
+    const available = inventory.filter((p) => p.stock > 0);
+    if (!available.length) return catalogResponse(inventory);
+
+    const cart = cartData();
+    const cartProducts = cart.items
+      .map((it) => inventory.find((p) => p.id === it.id))
+      .filter(Boolean);
+    const cartTypes = new Set(cartProducts.map((p) => p.type));
+
+    if (cartTypes.has("hoodie") && cartTypes.has("tee")) {
+      return {
+        text: "اللوك كامل عندك في السلة أصلاً 🍒 عندك هودي وتيشيرت، فمش ناقصه حاجة. تحب نراجع السلة أو نضيف حاجة تانية؟",
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["السلة فيها إيه؟", "اعرض كل القطع", "المقاسات إيه؟"],
+      };
+    }
+
+    const lastProducts = state.lastIds
+      .map((id) => available.find((p) => p.id === id))
+      .filter(Boolean);
+    if (lastProducts.length > 1 && lastProducts.some((p) => p.type === "hoodie") && lastProducts.some((p) => p.type === "tee")) {
+      return {
+        text: "اللوك اللي رشحتهولك كامل أصلاً (هودي + تيشيرت) 🍒 تحب نضيفه للسلة أو نغيّر حاجة؟",
+        productIds: lastProducts.map((p) => p.id),
+        chips: ["ضيف الاتنين للسلة", "اعرض كل القطع", "المقاسات إيه؟"],
+        actions: [
+          { label: "أضف الاتنين للسلة", action: "add-look" },
+          { label: "شارك اللوك", action: "share-look" },
+        ],
+      };
+    }
+
+    let anchor = lastProducts.length === 1 ? lastProducts[0] : null;
+    if (!anchor) {
+      const cartUnique = cartProducts.filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i);
+      if (cartUnique.length === 1) anchor = cartUnique[0];
+      else if (!lastProducts.length && cartUnique.length > 1) {
+        const onlyTypes = new Set(cartUnique.map((p) => p.type));
+        anchor = onlyTypes.has("tee") ? cartUnique.find((p) => p.type === "tee") : cartUnique[0];
+      }
+    }
+    if (!anchor && lastProducts.length > 1) anchor = lastProducts[0];
+    if (!anchor) {
+      state.combo = true;
+      return comboResponse(q, inventory);
+    }
+
+    const existingComplement = cartProducts.find((p) => p.id !== anchor.id && p.type !== anchor.type);
+    if (existingComplement) {
+      return {
+        text: `اللوك كامل أصلاً 🍒 «${anchor.title}» مع «${existingComplement.title}» موجودين في سلتك.`,
+        actions: [{ label: "افتح السلة", action: "open-cart" }],
+        chips: ["السلة فيها إيه؟", "اعرض كل القطع", "الشحن بكام؟"],
+      };
+    }
+
+    let pool = available.filter((p) => p.id !== anchor.id && p.type !== anchor.type);
+    if (!pool.length) pool = available.filter((p) => p.id !== anchor.id);
+    const unexcluded = pool.filter((p) => !state.exclude.has(p.id));
+    if (unexcluded.length) pool = unexcluded;
+    if (state.size) {
+      const withSize = pool.filter((p) => p.sizes.includes(state.size));
+      if (withSize.length) pool = withSize;
+    }
+    if (!pool.length) {
+      return {
+        text: "مفيش قطعة تانية متاحة دلوقتي تكمّل بيها اللوك 🍒 تابعنا على واتساب عشان تعرف أول ما الدروب الجديد ينزل.",
+        productIds: [anchor.id],
+        actions: [{ label: "كلّمنا واتساب", href: waLink("أهلًا KREEZZ 🍒 عايز أكمّل لوك") }],
+        chips: ["اعرض كل القطع", "طرق التواصل"],
+      };
+    }
+
+    let pickPool = pool;
+    if (state.budget) {
+      const remaining = state.budget - anchor.price;
+      const within = pool.filter((p) => p.price <= remaining);
+      if (within.length) pickPool = within;
+    }
+    const extra = pickBest(pickPool, q) || pool[0];
+    const total = anchor.price + extra.price;
+    const extraDesc = extra.descAr || (extra.type === "hoodie"
+      ? "هودي خامة تقيلة وقصة Relaxed"
+      : "تيشيرت قطن تقيل بقصة Boxy أوفرسايز");
+    const anchorInCart = cart.items.some((it) => it.id === anchor.id);
+    let text;
+    if (anchorInCart) {
+      text =
+        `عندك «${anchor.title}» في السلة، وناقصها قطعة تكمّل اللوك 🍒\n\n` +
+        `• «${extra.title}» — ${extra.price} جنيه: ${extraDesc}.\n\n` +
+        `اللوك كامل (الاتنين مع بعض): ${total} جنيه + الشحن 60 جنيه.`;
+    } else {
+      text =
+        `يكمّل اللوك مع «${anchor.title}» 🍒\n\n` +
+        `• «${extra.title}» — ${extra.price} جنيه: ${extraDesc}.\n\n` +
+        `الاتنين مع بعض: ${total} جنيه + الشحن 60 جنيه.`;
+    }
+    if (state.size && anchor.sizes.includes(state.size) && extra.sizes.includes(state.size)) {
+      text += `\nمقاس ${state.size} متاح في القطعتين.`;
+    }
+    if (state.budget && total > state.budget) {
+      text += `\nملحوظة: الاتنين فوق ميزانيتك (${state.budget} جنيه) — لو تحب نلتزم بالميزانية قولي.`;
+    }
+    text += anchorInCart
+      ? `\n\nتحب أضيف «${extra.title}» للسلة؟`
+      : "\n\nتحب أضيفهم الاتنين للسلة؟";
+    state.lastIds = anchorInCart ? [extra.id] : [anchor.id, extra.id];
+    return {
+      text,
+      productIds: [anchor.id, extra.id],
+      chips: anchorInCart
+        ? ["ضيف المكمّل للسلة", "اعرض كل القطع", "المقاسات إيه؟", "الشحن بكام؟"]
+        : ["ضيف الاتنين للسلة", "اعرض كل القطع", "المقاسات إيه؟", "الشحن بكام؟"],
+      actions: [
+        { label: anchorInCart ? "أضف المكمّل للسلة" : "أضف الاتنين للسلة", action: "add-look" },
+        { label: "شارك اللوك", action: "share-look" },
+        { label: "جدول المقاسات", action: "size-guide" },
+        {
+          label: "كمّل على واتساب",
+          href: waLink(`أهلًا KREEZZ 🍒 عايز أكمّل اللوك: «${anchor.title}» (${anchor.price} جنيه) + «${extra.title}» (${extra.price} جنيه)${state.size ? ` — مقاس ${state.size}` : ""}`),
+        },
       ],
     };
   }
@@ -1353,6 +1534,17 @@
     };
   }
 
+  function pickProductSize(p, wantedSize) {
+    if (wantedSize && p.sizes.includes(wantedSize)) return wantedSize;
+    if (p.sizes.includes("L")) return "L";
+    return p.sizes[p.sizes.length - 1] || "L";
+  }
+
+  function storeAddHref(entries) {
+    const encoded = entries.map(({ id, size }) => `${id}:${size}`).join(",");
+    return `index.html?add=${encodeURIComponent(encoded)}&open=cart`;
+  }
+
   function handleAdd(q) {
     const api = store();
     if (!state.lastIds.length) {
@@ -1364,6 +1556,36 @@
     const inventory = getInventory();
     const wantedSize = q.size || state.size;
     if (q.sizeUnsupported) state.sizeUnsupported = q.sizeUnsupported;
+
+    // On policies/track pages there is no storefront cart bridge: hand off to index.html.
+    if (STANDALONE || typeof api?.addToCart !== "function") {
+      const picks = state.lastIds
+        .map((id) => inventory.find((p) => p.id === id))
+        .filter((p) => p && p.stock > 0);
+      if (!picks.length) {
+        return {
+          text: "القطعة دي مش متاحة للإضافة دلوقتي 🍒 تحب أرشحلك بديل متاح؟",
+          actions: [{ label: "افتح المتجر", href: "index.html" }],
+          chips: ["اعرض كل القطع", "رشحلي لوك 🍒"],
+        };
+      }
+      const entries = picks.map((p) => ({ id: p.id, size: pickProductSize(p, wantedSize) }));
+      let note = "";
+      if (state.sizeUnsupported) {
+        note = `\nملحوظة: مقاس ${state.sizeUnsupported} مش متوفر حالياً؛ المقاسات المتاحة M / L / XL.`;
+      }
+      return {
+        text:
+          `تمام 🍒 هفتحلك المتجر وأضيف ${picks.length === 1 ? `«${picks[0].title}»` : `${picks.length} قطع`} للسلة على طول.${note}`,
+        productIds: picks.map((p) => p.id),
+        actions: [
+          { label: "أضف للسلة وافتح المتجر", href: storeAddHref(entries) },
+          { label: "افتح المتجر", href: "index.html" },
+        ],
+        chips: ["اعرض كل القطع", "المقاسات إيه؟", "الشحن بكام؟"],
+      };
+    }
+
     const added = [];
     const failed = [];
     for (const id of state.lastIds) {
@@ -1395,6 +1617,7 @@
       text,
       actions: [
         { label: "افتح السلة", action: "open-cart" },
+        ...(added.length > 1 ? [{ label: "شارك اللوك", action: "share-look" }] : []),
         { label: "كمّل على واتساب", href: waLink(`أهلًا KREEZZ 🍒 ضفت للسلة: ${added.join("، ")} — عايز أستفسر`) },
         { label: "تتبع الأوردر", href: "track.html" },
       ],
@@ -1430,6 +1653,8 @@
         "• بساعدك تختار مقاسك من طولك ووزنك\n" +
         "• بجاوبك عن الشحن والدفع ومواعيد التوصيل والاسترجاع والخصوصية\n" +
         "• بضيف أو بشيل من السلة، وبقولك إجمالي طلبك\n" +
+        "• بكمّل اللوك الناقص، وبجهزلك تفاصيله تشاركها مع صحابك\n" +
+        "• تقدر تكبّر خط المحادثة أو تسألني بصوتك\n" +
         "قولي ذوقك أو ميزانيتك أو اسألني براحتك.",
       chips: DEFAULT_CHIPS,
     }),
@@ -1600,7 +1825,9 @@
         "• المقاسات واختيار مقاسك من طولك ووزنك\n" +
         "• الشحن والدفع ومواعيد التوصيل لكل المحافظات\n" +
         "• الاسترجاع والاستبدال والخصوصية وطرق التواصل\n" +
-        "• إضافة أو حذف من السلة، وإجمالي الطلب، وتتبع الأوردر\n\n" +
+        "• إضافة أو حذف من السلة، وإجمالي الطلب، وتتبع الأوردر\n" +
+        "• «كمّل اللوك» لاقتراح القطعة اللي تكمّل اختيارك، ومشاركة اللوك\n" +
+        "• إدخال صوتي وتكبير خط المحادثة من أزرار الكريزة\n\n" +
         "جرّب تقولي: «عايز هودي للشتا» أو «فيه مقاس L؟» أو «السلة فيها إيه؟».",
       chips: ["عايز هودي للشتا", "فيه مقاس L؟", "السلة فيها إيه؟", "الشحن بكام؟"],
     }),
@@ -1878,12 +2105,33 @@
     };
   }
 
+  function readStoredCart() {
+    try {
+      const raw = window.localStorage.getItem("kreezz_cart_v2");
+      const list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter((it) => it && typeof it.id === "string")
+        .map((it) => ({
+          id: it.id,
+          title: String(it.title || it.id),
+          price: Math.max(0, Number(it.price) || 0),
+          img: String(it.img || ""),
+          size: String(it.size || ""),
+          qty: Math.max(1, Math.round(Number(it.qty) || 1)),
+        }));
+    } catch {
+      return [];
+    }
+  }
+
   function cartData() {
     const api = store();
     let items = [];
     let totals = null;
     try { items = api?.getCart?.() || []; } catch { items = []; }
     try { totals = api?.getTotals?.() || null; } catch { totals = null; }
+    if (!api && STANDALONE) items = readStoredCart();
     if (!Array.isArray(items)) items = [];
     if (!totals) {
       const qty = items.reduce((s, it) => s + (Number(it.qty) || 1), 0);
@@ -1892,6 +2140,33 @@
       totals = { qty, subtotal, shipping, total: subtotal + shipping };
     }
     return { items, totals };
+  }
+
+  function standaloneCartResponse(q) {
+    const { items, totals } = cartData();
+    const isCheckout = Boolean(q?.checkout);
+    const base = "السلة وإتمام الطلب موجودين في صفحة المتجر 🍒";
+    if (!items.length) {
+      return {
+        text: `${base}\nالسلة فاضية دلوقتي — تحب أرشحلك لوك أو قطعة نضيفها؟`,
+        actions: [{ label: "افتح المتجر", href: "index.html" }],
+        chips: ["رشحلي لوك 🍒", "اعرض كل القطع", "الشحن بكام؟"],
+      };
+    }
+    const summary = cartSummaryText(items, totals);
+    const cartWaMsg = `أهلًا KREEZZ 🍒 عندي استفسار عن طلبي: ${items.map((it) => `${it.title} (${it.size})${(Number(it.qty) || 1) > 1 ? ` × ${it.qty}` : ""}`).join("، ")} — الإجمالي ${totals.total} جنيه`;
+    return {
+      text:
+        `${base}\n\n${summary}\n\n` +
+        (isCheckout
+          ? "اضغط «افتح السلة في المتجر» وكمّل بياناتك لتأكيد الأوردر."
+          : "تقدر تكمّل الطلب أو تشيل قطعة من صفحة المتجر."),
+      actions: [
+        { label: "افتح السلة في المتجر", href: "index.html?open=cart" },
+        { label: "استفسر على واتساب", href: waLink(cartWaMsg) },
+      ],
+      chips: ["اعرض كل القطع", "الشحن بكام؟", "طرق الدفع"],
+    };
   }
 
   function cartSummaryText(items, totals) {
@@ -2463,11 +2738,16 @@
     }
 
     // Cart management
+    if (STANDALONE && (q.cartClearHelp || q.cartClear || q.removeCart || q.cartAsk || q.cartTotal || q.checkout)) {
+      return standaloneCartResponse(q);
+    }
     if (q.cartClearHelp) return cartHelpResponse(q);
     if (q.cartClear) return cartClearResponse();
     if (q.removeCart) return removeCartResponse(q, inventory);
     if (q.cartAsk || q.cartTotal) return cartResponse(q);
     if (q.checkout) return checkoutResponse();
+
+    if (q.completeLook) return withGreeting(completeLookResponse(q, inventory));
 
     const policy = [];
     if (q.track) policy.push(await trackResponse(q));
@@ -2590,17 +2870,22 @@
         <button type="button" class="kz-newchat" id="kzNewChat" aria-label="محادثة جديدة" title="محادثة جديدة">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         </button>
+        <button type="button" class="kz-textsize" id="kzTextSize" data-size="0" aria-label="حجم الخط: عادي — اضغط للتغيير" title="حجم الخط: عادي — اضغط للتغيير">Aa</button>
         <button type="button" class="kz-close" id="kzClose" aria-label="إغلاق المحادثة">×</button>
       </header>
       <div class="kz-messages" id="kzMessages" role="log" aria-live="polite" aria-relevant="additions text"></div>
       <div class="kz-chips" id="kzChips" aria-label="اقتراحات" hidden></div>
       <form class="kz-form" id="kzForm" autocomplete="off">
-        <input id="kzInput" class="kz-input" type="text" maxlength="300" dir="auto" placeholder="اسأل كريزة عن لوك أو مقاس أو شحن..." aria-label="رسالتك لكريزة">
+        <input id="kzInput" class="kz-input" type="text" maxlength="300" dir="auto" placeholder="${INPUT_PLACEHOLDER}" aria-label="رسالتك لكريزة">
+        <button type="button" class="kz-mic" id="kzMic" aria-label="الإدخال الصوتي" title="اسأل بصوتك" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/><path d="M8 21h8"/></svg>
+        </button>
         <button type="submit" class="kz-send" id="kzSend" aria-label="إرسال">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>
         </button>
       </form>
-      <p class="kz-privacy">مساعد محلي 🍒 المحادثة محفوظة على جهازك — وتتبع الأوردر بيستخدم رقم الأوردر والموبايل بس.</p>
+      <p class="kz-status" id="kzStatus" role="status" aria-live="polite" hidden></p>
+      <p class="kz-privacy">مساعد محلي 🍒 المحادثة محفوظة على جهازك — الإدخال الصوتي بيتحوّل لنص في المتصفح، وتتبع الأوردر بيستخدم رقم الأوردر والموبايل بس.</p>
     </section>
     <button type="button" class="kz-launcher" id="kzLauncher" aria-label="افتح محادثة كريزة" aria-expanded="false" aria-controls="kzPanel">
       <span class="kz-launcher-cherry">${cherrySVG()}</span>
@@ -2620,12 +2905,22 @@
   const teaserOpen = document.getElementById("kzTeaserOpen");
   const teaserClose = document.getElementById("kzTeaserClose");
   const newChatBtn = document.getElementById("kzNewChat");
+  const textSizeBtn = document.getElementById("kzTextSize");
+  const micBtn = document.getElementById("kzMic");
+  const statusEl = document.getElementById("kzStatus");
 
   let isOpen = false;
   let busy = false;
   let chatEpoch = 0;
   let typingEl = null;
   let teaserTimer = null;
+  let sharing = false;
+  let textSize = 0;
+  let recognition = null;
+  let listening = false;
+  let voiceSent = false;
+  let statusTimer = null;
+  const LISTEN_TEXT = "جاري الاستماع... اتكلم براحتك 🎤";
   loadChat();
 
   function scrollMessages() {
@@ -2639,6 +2934,266 @@
     if (/^https?:\/\//i.test(value)) return value;
     if (/^(?:index\.html|track\.html|policies\.html)(?:[?#][^\s]*)?$/i.test(value)) return value;
     return "";
+  }
+
+  /* ------------------------------ Status line, text size, voice ------------------------------ */
+
+  function hideStatus() {
+    if (statusTimer) {
+      window.clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+    if (!statusEl) return;
+    statusEl.hidden = true;
+    statusEl.textContent = "";
+    statusEl.classList.remove("is-error");
+  }
+
+  function setStatus(text, { ms = 4500, error = false } = {}) {
+    if (!statusEl) return;
+    if (statusTimer) {
+      window.clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+    statusEl.textContent = text;
+    statusEl.classList.toggle("is-error", Boolean(error));
+    statusEl.hidden = false;
+    if (ms > 0) {
+      statusTimer = window.setTimeout(() => {
+        statusTimer = null;
+        statusEl.hidden = true;
+        statusEl.textContent = "";
+        statusEl.classList.remove("is-error");
+      }, ms);
+    }
+  }
+
+  function applyTextSize() {
+    root.dataset.textsize = String(textSize);
+    if (textSizeBtn) {
+      const label = `حجم الخط: ${TEXT_SIZE_LABELS[textSize]}`;
+      textSizeBtn.dataset.size = String(textSize);
+      textSizeBtn.title = `${label} — اضغط للتكرار`;
+      textSizeBtn.setAttribute("aria-label", `${label} — اضغط للتكرار`);
+    }
+  }
+
+  function loadTextSize() {
+    try {
+      const n = Number(window.localStorage.getItem(TEXT_SIZE_KEY));
+      textSize = Number.isInteger(n) && n >= 0 && n <= TEXT_SIZE_LABELS.length - 1 ? n : 0;
+    } catch {
+      textSize = 0;
+    }
+    applyTextSize();
+  }
+
+  function setListeningState(on) {
+    listening = Boolean(on);
+    if (!micBtn) return;
+    micBtn.classList.toggle("is-listening", listening);
+    micBtn.setAttribute("aria-pressed", listening ? "true" : "false");
+    micBtn.setAttribute("aria-label", listening ? "إيقاف الإدخال الصوتي" : "الإدخال الصوتي");
+    micBtn.title = listening ? "إيقاف الاستماع" : "اسأل بصوتك";
+  }
+
+  function cancelVoice() {
+    if (!recognition && !listening) return;
+    const rec = recognition;
+    recognition = null;
+    setListeningState(false);
+    try { rec?.abort?.(); } catch {}
+    if (statusEl && statusEl.textContent === LISTEN_TEXT) hideStatus();
+  }
+
+  function stopVoice() {
+    const rec = recognition;
+    if (!rec) return;
+    try { rec.stop(); } catch {}
+  }
+
+  function startVoice() {
+    if (listening) {
+      stopVoice();
+      return;
+    }
+    const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Ctor) {
+      setStatus("الإدخال الصوتي مش مدعوم في المتصفح ده — اكتب سؤالك عادي 🍒", { ms: 4500 });
+      return;
+    }
+    if (typeof window.isSecureContext === "boolean" && !window.isSecureContext) {
+      setStatus("الإدخال الصوتي محتاج اتصال آمن (HTTPS) — اكتب سؤالك عادي 🍒", { ms: 4500 });
+      return;
+    }
+    let rec;
+    try {
+      rec = new Ctor();
+    } catch {
+      setStatus("مقدرتش أشغّل الإدخال الصوتي — اكتب سؤالك عادي 🍒", { ms: 4500, error: true });
+      return;
+    }
+    recognition = rec;
+    voiceSent = false;
+    rec.lang = "ar-EG";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    rec.onstart = () => {
+      if (recognition !== rec) return;
+      setListeningState(true);
+      setStatus(LISTEN_TEXT, { ms: 0 });
+    };
+
+    rec.onresult = (event) => {
+      if (recognition !== rec) return;
+      let finalText = "";
+      let interimText = "";
+      try {
+        const results = event?.results || [];
+        const start = Number(event?.resultIndex) || 0;
+        for (let i = start; i < results.length; i++) {
+          const result = results[i];
+          const chunk = String(result?.[0]?.transcript || "").trim();
+          if (!chunk) continue;
+          if (result.isFinal) finalText += `${finalText ? " " : ""}${chunk}`;
+          else interimText += `${interimText ? " " : ""}${chunk}`;
+        }
+      } catch {}
+      const shown = (finalText || interimText).replace(/\s+/g, " ").trim().slice(0, 300);
+      if (shown) inputEl.value = shown;
+      if (!finalText.trim()) return;
+      const text = finalText.replace(/\s+/g, " ").trim().slice(0, 300);
+      if (!text) return;
+      voiceSent = true;
+      recognition = null;
+      setListeningState(false);
+      hideStatus();
+      try { rec.stop(); } catch {}
+      if (!busy) {
+        sendMessage(text);
+      } else {
+        inputEl.value = text;
+        setStatus("الرد لسه جاي — اضغط إرسال بعد ما يخلص 🍒", { ms: 3000 });
+      }
+    };
+
+    rec.onerror = (event) => {
+      if (recognition !== rec) return;
+      const code = String(event?.error || "");
+      if (code === "aborted") return;
+      recognition = null;
+      setListeningState(false);
+      let msg = "حصلت مشكلة في الإدخال الصوتي — اكتب سؤالك عادي 🍒";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        msg = "محتاج إذن الميكروفون عشان أسمعك 🎤 فعّل الإذن من إعدادات المتصفح أو اكتب سؤالك.";
+      } else if (code === "no-speech") {
+        msg = "مسمعتش حاجة 🍒 جرّب تاني أو اكتب سؤالك.";
+      } else if (code === "audio-capture") {
+        msg = "مفيش ميكروفون متاح 🎤 اكتب سؤالك عادي.";
+      } else if (code === "network") {
+        msg = "خدمة الإدخال الصوتي مش متاحة دلوقتي — اكتب سؤالك عادي 🍒";
+      }
+      setStatus(msg, { ms: 5500, error: true });
+    };
+
+    rec.onend = () => {
+      if (recognition !== rec) return;
+      recognition = null;
+      setListeningState(false);
+      if (!voiceSent && statusEl.textContent === LISTEN_TEXT) {
+        hideStatus();
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      recognition = null;
+      setListeningState(false);
+      setStatus("مقدرتش أشغّل الإدخال الصوتي — اكتب سؤالك عادي 🍒", { ms: 4500, error: true });
+    }
+  }
+
+  function currentLookProducts() {
+    const inventory = getInventory();
+    let ids = state.lastIds.filter((id) => inventory.some((p) => p.id === id));
+    if (!ids.length) {
+      for (let i = chatLog.length - 1; i >= 0; i--) {
+        const m = chatLog[i];
+        if (m && m.role === "bot" && Array.isArray(m.productIds) && m.productIds.length) {
+          ids = m.productIds.slice(0, 3);
+          break;
+        }
+      }
+    }
+    return ids
+      .map((id) => inventory.find((p) => p.id === id))
+      .filter(Boolean)
+      .slice(0, 3);
+  }
+
+  function buildLookShareText(products) {
+    const lines = products.map((p) => `• ${p.title} — ${p.price} جنيه`);
+    return `لوك من KREEZZ 🍒\n${lines.join("\n")}\nالشحن 60 جنيه لكل أوردر · المقاسات M / L / XL\n${SHARE_URL}`;
+  }
+
+  async function shareLook() {
+    if (sharing || busy) return;
+    const products = currentLookProducts();
+    if (!products.length) {
+      pushMessage({
+        role: "bot",
+        text: "اختار لوك أو قطعة الأول من الدروب وأنا أجهزلك حاجة تشاركها 🍒",
+      });
+      renderChips(["رشحلي لوك 🍒", "اعرض كل القطع"]);
+      return;
+    }
+    const text = buildLookShareText(products);
+    const singles = products.length === 1;
+    const waHref = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    const chips = singles ? ["ضيفه للسلة", "اعرض كل القطع"] : ["ضيف الاتنين للسلة", "اعرض كل القطع"];
+    sharing = true;
+    let outcome = "failed";
+    try {
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({ title: "لوك من KREEZZ 🍒", text, url: SHARE_URL });
+          outcome = "shared";
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      if (outcome !== "shared") {
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+            outcome = "copied";
+          }
+        } catch {
+          outcome = "failed";
+        }
+      }
+      let reply;
+      if (outcome === "shared") {
+        reply = "تم تجهيز اللوك للمشاركة 🍒 لو حابب تبعته على واتساب اضغط الزرار.";
+      } else if (outcome === "copied") {
+        const body = text.split("\n").slice(1).join("\n");
+        reply = `نسختلك تفاصيل ${singles ? "القطعة" : "اللوك"} 📋 تقدر تلصقها في أي مكان:\n\n${body}`;
+      } else {
+        reply = `مقدرتش أنسخ تلقائياً 🍒 دي تفاصيل ${singles ? "القطعة" : "اللوك"} جاهزة للمشاركة:\n\n${text}`;
+      }
+      pushMessage({
+        role: "bot",
+        text: reply,
+        actions: [{ label: "ابعته واتساب", href: waHref }],
+      });
+      renderChips(chips);
+      if (isOpen) inputEl.focus({ preventScroll: true });
+    } finally {
+      sharing = false;
+    }
   }
 
   function renderAction(action) {
@@ -2778,6 +3333,8 @@
   function resetChat() {
     chatEpoch += 1;
     busy = false;
+    cancelVoice();
+    hideStatus();
     sendBtn.disabled = false;
     removeTyping();
     replaying = true;
@@ -2850,6 +3407,8 @@
 
   function closeWidget(restoreFocus) {
     if (!isOpen) return;
+    cancelVoice();
+    hideStatus();
     isOpen = false;
     panel.hidden = true;
     root.classList.remove("is-open");
@@ -2860,14 +3419,26 @@
   function handleAction(action) {
     if (action === "size-guide") {
       closeWidget();
-      store()?.openSizeGuide?.();
+      if (STANDALONE) window.location.href = "index.html?open=size-guide";
+      else store()?.openSizeGuide?.();
     } else if (action === "open-cart") {
       closeWidget();
-      store()?.openCart?.();
+      if (STANDALONE) window.location.href = "index.html?open=cart";
+      else store()?.openCart?.();
     } else if (action === "scroll-drop") {
       closeWidget();
+      if (STANDALONE) {
+        window.location.href = "index.html#drop";
+        return;
+      }
       const drop = document.getElementById("drop");
       if (drop) drop.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+    } else if (action === "complete-look") {
+      sendMessage("كمّل اللوك");
+    } else if (action === "add-look") {
+      sendMessage(state.lastIds.length > 1 ? "ضيف الاتنين للسلة" : "ضيف المكمّل للسلة");
+    } else if (action === "share-look") {
+      void shareLook();
     }
   }
 
@@ -2875,6 +3446,7 @@
     if (busy) return;
     const value = String(text || "").trim();
     if (!value) return;
+    if (recognition || listening) cancelVoice();
     const epoch = chatEpoch;
     hideTeaser();
     if (!isOpen) openWidget();
@@ -2932,6 +3504,13 @@
   });
   closeBtn.addEventListener("click", () => closeWidget(true));
   newChatBtn?.addEventListener("click", () => resetChat());
+  textSizeBtn?.addEventListener("click", () => {
+    textSize = (textSize + 1) % TEXT_SIZE_LABELS.length;
+    applyTextSize();
+    try { window.localStorage.setItem(TEXT_SIZE_KEY, String(textSize)); } catch {}
+    if (!listening) setStatus(`حجم الخط: ${TEXT_SIZE_LABELS[textSize]}`, { ms: 1800 });
+  });
+  micBtn?.addEventListener("click", () => startVoice());
   teaserOpen.addEventListener("click", () => openWidget());
   teaserClose.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -2958,7 +3537,12 @@
       const card = addBtn.closest(".kz-product");
       const size = card?.querySelector(".kz-size-select")?.value || "L";
       if (!id) return;
-      const added = store()?.addToCart?.(id, size);
+      const storeApi = store();
+      if (STANDALONE || typeof storeApi?.addToCart !== "function") {
+        window.location.href = storeAddHref([{ id, size }]);
+        return;
+      }
+      const added = storeApi?.addToCart?.(id, size);
       if (added) {
         addBtn.textContent = "تمت الإضافة ✓";
         addBtn.classList.add("is-added");
@@ -2974,5 +3558,7 @@
     }
   });
 
+  loadTextSize();
+  loadStandaloneCatalog();
   window.setTimeout(maybeShowTeaser, 3200);
 })();

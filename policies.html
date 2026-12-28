@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'none'; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'">
   <title>KREEZZ — الشحن والاستبدال والسياسات</title>
   <meta name="description" content="سياسات KREEZZ: الشحن والتوصيل لكل محافظات مصر، طرق الدفع، الاستبدال والاسترجاع خلال 14 يوم، وخصوصية بياناتك.">
   <meta name="theme-color" content="#070709">
@@ -13,8 +13,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cairo:wght@500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./info.css">
+  <link rel="stylesheet" href="./kreezz-bot.css">
 </head>
-<body>
+<body data-kz-page="policies">
   <header class="info-header">
     <a class="info-brand" href="index.html" aria-label="KREEZZ — الصفحة الرئيسية">
       <img src="img/logo-dark.png" alt="KREEZZ" width="1200" height="253">
@@ -85,5 +86,7 @@
     <p dir="ltr">© 2026 KREEZZ. All rights reserved.</p>
     <a href="https://wa.me/201276163965" target="_blank" rel="noopener">WhatsApp — 012 7616 3965</a>
   </footer>
+
+  <script src="./kreezz-bot.js"></script>
 </body>
 </html>

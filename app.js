@@ -1263,6 +1263,42 @@
     window.setTimeout(closeIntro, 2800); // fallback if load event is delayed
   }
 
+  // لما الرابط ييجي من صفحات تانية (زي أزرار كريزة على صفحات السياسات والتتبع):
+  // نفتح السلة/جدول المقاسات أو نضيف قطعة للسلة بعد ما نقرأ الرابط وننضفه.
+  const incomingActions = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const openRaw = params.get("open");
+      const open = openRaw === "cart" || openRaw === "size-guide" ? openRaw : "";
+      const addRaw = params.get("add") || "";
+      const adds = addRaw
+        .split(",")
+        .map((part) => {
+          const [rawId, rawSize] = part.split(":");
+          const id = String(rawId || "").trim();
+          const size = String(rawSize || "").trim().toUpperCase();
+          if (!/^[a-z0-9-]{2,64}$/i.test(id)) return null;
+          if (size && !/^(?:S|M|L|XL|XXL|3XL)$/.test(size)) return null;
+          return { id, size };
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+      if (!adds.length && !open) return null;
+      params.delete("open");
+      params.delete("add");
+      const cleanQuery = params.toString();
+      const cleanHash = window.location.hash || "";
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${cleanHash}`
+      );
+      return { open, adds };
+    } catch {
+      return null;
+    }
+  })();
+
   // ✨ حلقة الوصل مع مساعدة الستايل "كريزة" (kreezz-bot.js)
   window.KreezzStore = {
     getProducts() {
@@ -1310,7 +1346,59 @@
 
   renderCart();
   // نجيب المنتجات من Supabase في الخلفية — لو فشل نكمل بكروت index.html
-  loadRemoteProducts();
+  const remoteCatalogReady = loadRemoteProducts();
+
+  if (incomingActions) {
+    const { open, adds } = incomingActions;
+    window.setTimeout(() => {
+      const finish = () => {
+        if (open === "cart") openCart();
+        else if (open === "size-guide") openSizeGuide();
+      };
+
+      if (!adds.length) {
+        finish();
+        return;
+      }
+
+      (async () => {
+        let pending = adds.slice();
+        const addedTitles = [];
+        const tryAdd = () => {
+          const missing = [];
+          for (const req of pending) {
+            const product = PRODUCTS[req.id];
+            if (!product) {
+              missing.push(req);
+              continue;
+            }
+            const size = req.size && product.sizes.includes(req.size)
+              ? req.size
+              : (product.sizes.includes("L") ? "L" : product.sizes[0] || "L");
+            const added = addItemToCart(req.id, size);
+            if (added) addedTitles.push(`${added.title} (${size})`);
+          }
+          pending = missing;
+        };
+
+        tryAdd();
+        if (pending.length) {
+          await Promise.race([
+            remoteCatalogReady,
+            new Promise((resolve) => window.setTimeout(resolve, 2500)),
+          ]);
+          tryAdd();
+        }
+        if (addedTitles.length) {
+          showToast(`تمت إضافة ${addedTitles.join("، ")} للسلة 🍒`, "success");
+        }
+        if (pending.length) {
+          showToast("بعض القطع مش متاحة دلوقتي — جرّب من كارت المنتج.", "info");
+        }
+      })().finally(finish);
+    }, 350);
+  }
+
   // نجهّز تحقق "أنا مش روبوت" (Cloudflare Turnstile) قبل تأكيد الأوردر
   initTurnstile();
 })();
