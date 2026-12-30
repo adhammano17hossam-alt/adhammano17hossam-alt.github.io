@@ -1067,20 +1067,30 @@
     }
   }
 
-  // Hero glow parallax (fine pointers only)
+  // Hero 3D parallax: depth-layered content tilt + glow/orb/ring drift (fine pointers only)
   const hero = document.querySelector(".hero");
   if (hero && !prefersReducedMotion && window.matchMedia("(pointer: fine)").matches) {
     const glows = hero.querySelectorAll(".glow");
     hero.addEventListener("pointermove", (e) => {
       const rect = hero.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+      const x = px - 0.5;
+      const y = py - 0.5;
+      hero.style.setProperty("--hx", x.toFixed(3));
+      hero.style.setProperty("--hy", y.toFixed(3));
+      hero.style.setProperty("--hero-rx", `${((0.5 - py) * 4.5).toFixed(2)}deg`);
+      hero.style.setProperty("--hero-ry", `${(x * 6.5).toFixed(2)}deg`);
       glows.forEach((glow, index) => {
         const dir = index % 2 === 0 ? 1 : -1;
         glow.style.transform = `translate3d(${(x * 26 * dir).toFixed(1)}px, ${(y * 20 * dir).toFixed(1)}px, 0)`;
       });
     });
     hero.addEventListener("pointerleave", () => {
+      hero.style.removeProperty("--hx");
+      hero.style.removeProperty("--hy");
+      hero.style.removeProperty("--hero-rx");
+      hero.style.removeProperty("--hero-ry");
       glows.forEach((glow) => {
         glow.style.transform = "";
       });
@@ -1098,7 +1108,30 @@
       minutes: countdownEl.querySelector('[data-cd="minutes"]'),
       seconds: countdownEl.querySelector('[data-cd="seconds"]'),
     };
+    const cdTiles = {
+      days: cdCells.days?.closest(".countdown-cell") || null,
+      hours: cdCells.hours?.closest(".countdown-cell") || null,
+      minutes: cdCells.minutes?.closest(".countdown-cell") || null,
+      seconds: cdCells.seconds?.closest(".countdown-cell") || null,
+    };
+    const prevCd = { days: null, hours: null, minutes: null, seconds: null };
     const pad2 = (n) => String(n).padStart(2, "0");
+
+    function setCdCell(key, value) {
+      const el = cdCells[key];
+      if (!el) return;
+      if (el.textContent === value) return;
+      el.textContent = value;
+      if (!prefersReducedMotion && prevCd[key] !== null) {
+        const tile = cdTiles[key];
+        if (tile) {
+          tile.classList.remove("is-ticking");
+          void tile.offsetWidth; // restart the 3D tile tick on every change
+          tile.classList.add("is-ticking");
+        }
+      }
+      prevCd[key] = value;
+    }
 
     function nextDeadline() {
       const now = Date.now();
@@ -1119,10 +1152,10 @@
       const hours = Math.floor((diff % 86400000) / 3600000);
       const minutes = Math.floor((diff % 3600000) / 60000);
       const seconds = Math.floor((diff % 60000) / 1000);
-      if (cdCells.days) cdCells.days.textContent = pad2(days);
-      if (cdCells.hours) cdCells.hours.textContent = pad2(hours);
-      if (cdCells.minutes) cdCells.minutes.textContent = pad2(minutes);
-      if (cdCells.seconds) cdCells.seconds.textContent = pad2(seconds);
+      setCdCell("days", pad2(days));
+      setCdCell("hours", pad2(hours));
+      setCdCell("minutes", pad2(minutes));
+      setCdCell("seconds", pad2(seconds));
       countdownEl.setAttribute("aria-label", `Time left until Drop 01 closes: ${days} days, ${hours} hours, ${minutes} minutes`);
     }
 
@@ -1130,13 +1163,13 @@
     window.setInterval(renderCountdown, 1000);
   }
 
-  // Interactive product cards: subtle 3D tilt + cursor spotlight (fine pointers only)
+  // Interactive 3D tilt + cursor spotlight (fine pointers only)
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const tiltEnabled = finePointer && !prefersReducedMotion;
 
-  function bindCardTilt(card) {
-    if (!tiltEnabled || !card || card.dataset.tiltBound) return;
-    card.dataset.tiltBound = "1";
+  function bindTilt(el, maxX, maxY) {
+    if (!tiltEnabled || !el || el.dataset.tiltBound) return;
+    el.dataset.tiltBound = "1";
 
     let rafId = 0;
     let nextTiltX = 0;
@@ -1144,31 +1177,41 @@
 
     const applyTilt = () => {
       rafId = 0;
-      card.style.setProperty("--tilt-x", `${nextTiltX.toFixed(2)}deg`);
-      card.style.setProperty("--tilt-y", `${nextTiltY.toFixed(2)}deg`);
+      el.style.setProperty("--tilt-x", `${nextTiltX.toFixed(2)}deg`);
+      el.style.setProperty("--tilt-y", `${nextTiltY.toFixed(2)}deg`);
     };
 
-    card.addEventListener("pointermove", (e) => {
-      const rect = card.getBoundingClientRect();
+    el.addEventListener("pointermove", (e) => {
+      const rect = el.getBoundingClientRect();
       const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-      nextTiltX = (0.5 - py) * 7;
-      nextTiltY = (px - 0.5) * 9;
-      card.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
-      card.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
-      card.classList.add("is-tilting");
+      nextTiltX = (0.5 - py) * maxX;
+      nextTiltY = (px - 0.5) * maxY;
+      el.style.setProperty("--mx", `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty("--my", `${(py * 100).toFixed(1)}%`);
+      el.classList.add("is-tilting");
       if (!rafId) rafId = window.requestAnimationFrame(applyTilt);
     });
 
-    card.addEventListener("pointerleave", () => {
-      card.classList.remove("is-tilting");
-      card.style.removeProperty("--tilt-x");
-      card.style.removeProperty("--tilt-y");
+    el.addEventListener("pointerleave", () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      el.classList.remove("is-tilting");
+      el.style.removeProperty("--tilt-x");
+      el.style.removeProperty("--tilt-y");
     });
+  }
+
+  function bindCardTilt(card) {
+    bindTilt(card, 7, 9);
   }
 
   if (tiltEnabled) {
     document.querySelectorAll(".product-card").forEach((card) => bindCardTilt(card));
+    document.querySelectorAll(".look-card").forEach((card) => bindTilt(card, 4.2, 5.2));
+    document.querySelectorAll(".step-card").forEach((card) => bindTilt(card, 5.5, 7.5));
   }
 
   // Magnetic buttons (fine pointers only)
