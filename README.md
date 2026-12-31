@@ -39,7 +39,7 @@ Everything runs as a fast static site — HTML, CSS and vanilla JavaScript — w
 - **Cart & checkout** — size selection, quick add, a cart saved on the customer's device, and order confirmation through a Supabase Edge Function protected by Cloudflare Turnstile.
 - **Simple payments** — fixed 60 EGP shipping paid upfront via e-wallet transfer; the product total is cash on delivery. InstaPay is coming soon.
 - **Order tracking** — customers track an order with the order ID and phone number.
-- **Kreezza** — a fully local Egyptian Arabic styling assistant that recommends real pieces, builds complete looks and can add them to the cart.
+- **Kreezza** — a fully local Egyptian Arabic styling chat that recommends real pieces, builds complete looks and can add them to the cart.
 - **Policies** — shipping, returns and exchange terms on a dedicated page.
 - **Design** — dark and light themes, responsive layout, RTL Arabic content, reduced-motion support and lightweight 3D touches, all in pure CSS and JS.
 
@@ -78,7 +78,7 @@ Everything runs as a fast static site — HTML, CSS and vanilla JavaScript — w
 | File | Purpose |
 | --- | --- |
 | `index.html`, `styles.css`, `app.js` | Storefront: catalog, cart, checkout, countdown, 3D touches, theme and motion preferences |
-| `kreezz-bot.js`, `kreezz-bot.css` | Kreezza — local Arabic shopping assistant (shared across storefront, policies and tracking) |
+| `kreezz-bot.js`, `kreezz-bot.css` | Kreezza — local Egyptian Arabic styling chat (shared across storefront, policies and tracking) |
 | `track.html`, `track.js` | Order tracking page |
 | `policies.html`, `info.css` | Shipping, returns and privacy policies |
 | `admin.html`, `admin.css`, `admin.js` | Admin dashboard |
