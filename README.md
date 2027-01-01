@@ -77,7 +77,7 @@ Everything runs as a fast static site — HTML, CSS and vanilla JavaScript — w
 
 | File | Purpose |
 | --- | --- |
-| `index.html`, `styles.css`, `app.js` | Storefront: catalog, cart, checkout, countdown, 3D touches, theme and motion preferences |
+| `index.html`, `styles.css`, `app.js` | Storefront: catalog, cart, checkout, 3D touches, theme and motion preferences |
 | `kreezz-bot.js`, `kreezz-bot.css` | Kreezza — local Egyptian Arabic styling chat (shared across storefront, policies and tracking) |
 | `track.html`, `track.js` | Order tracking page |
 | `policies.html`, `info.css` | Shipping, returns and privacy policies |
