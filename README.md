@@ -83,7 +83,8 @@ Everything runs as a fast static site — HTML, CSS and vanilla JavaScript — w
 | `policies.html`, `info.css` | Shipping, returns and privacy policies |
 | `admin.html`, `admin.css`, `admin.js` | Admin dashboard |
 | `courier.html`, `courier.js` | Courier dashboard |
-| `supabase-client.js` | Supabase client and data helpers |
+| `supabase-client.js` | Supabase client and data helpers (uses the local vendored bundle) |
+| `vendor/supabase-js-2.121.0.min.js` | `@supabase/supabase-js` v2.121.0 bundle served from the site itself — no third-party script CDN |
 | `theme-init.js` | Early theme and intro initialization |
 | `img/` | Logos, product photos and social preview |
 
@@ -102,6 +103,7 @@ Then open [http://localhost:3000/](http://localhost:3000/) (or port `5500`). The
 ## Notes
 
 - The Supabase key in `supabase-client.js` is a publishable client key. Access control is enforced in the database with Row Level Security and in the Edge Function — no secrets live in the browser.
+- All JavaScript is served from the site itself — `@supabase/supabase-js` v2.121.0 is vendored in `vendor/`, so the storefront has no third-party script CDN dependency.
 - This repository is the deployment target for the live site on GitHub Pages; the development source is kept in a private repository.
 - Store policies: shipping is 60 EGP paid upfront via e-wallet, the product total is cash on delivery, and returns or exchanges are accepted within 14 days under the terms on the [policies page](https://adhammano17hossam-alt.github.io/policies.html).
 

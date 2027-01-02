@@ -1,4 +1,5 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm";
+// @supabase/supabase-js v2.121.0 is vendored locally in vendor/ and loaded by a classic script tag before this module.
+const { createClient } = globalThis.supabase;
 
 const SUPABASE_URL = "https://szkivfqidionibnyndiu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_rLf5lwfWyNye6_OpsVMfYQ_ZvDCXOGD";
